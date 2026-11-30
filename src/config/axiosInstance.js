@@ -64,6 +64,18 @@ axiosInstance.interceptors.response.use(
     if (error.response?.status === 401 && typeof window !== "undefined" && sentToken && !isAuthEndpoint(url)) {
       announceSessionExpired();
     }
+    // answers made by the host itself (restarting, too slow, too large) carry no message
+    const status = error.response?.status;
+    if (status >= 500 || status === 413) {
+      if (!error.response.data?.message) {
+        error.response.data = {
+          success: false,
+          message: status === 413
+            ? "The files are too large to upload. Please use smaller files."
+            : "The server is not responding right now. Please wait a minute and try again.",
+        };
+      }
+    }
     return Promise.reject(error);
   }
 );

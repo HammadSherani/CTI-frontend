@@ -7,13 +7,14 @@ import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { useRouter } from '@/i18n/navigation';
 import RichTextEditor from "@/components/partials/admin/ecom/RichTextEditor";
+import { productProblems, pickFiles, errorMessage, MEDIA } from "@/helper/refurbProductRules";
 
 /* ══════════════════════════════════════════════════════════
    UI PRIMITIVES
 ══════════════════════════════════════════════════════════ */
 const FieldError = ({ err }) =>
   err ? (
-    <p className="flex items-center gap-1 text-red-500 text-xs mt-1.5">
+    <p data-field-error className="flex items-center gap-1 text-red-500 text-xs mt-1.5">
       <Icon icon="mdi:alert-circle-outline" className="w-3.5 h-3.5 flex-shrink-0" />
       {err}
     </p>
@@ -121,30 +122,32 @@ export default function ProductForm({ mode, initialData }) {
       .catch(() => { });
   }, [form.categoryId, token]);
 
-  const validate = () => {
-    const e = {};
-    if (!form.categoryId) e.categoryId = "Select a category";
-    if (!form.title.trim()) e.title = "Title is required";
-    if (!form.modelNumber.trim()) e.modelNumber = "Model Number is required";
-    if (!form.description.trim()) e.description = "Description is required";
+  const validate = () =>
+    productProblems(form, { images: existingImages.length + images.length, videos: existingVideos.length + videos.length });
 
-    if (mode === "create" && images.length === 0 && existingImages.length === 0) {
-      e.images = "At least one image is required";
-    }
-
-    return e;
+  // takes the files that fit the rules and says why the others were left out
+  const addFiles = (kind, picked, kept, setFiles) => {
+    const { accepted, problem } = pickFiles(kind, picked, kept);
+    if (accepted.length) setFiles((prev) => [...prev, ...accepted]);
+    setErrors((prev) => ({ ...prev, [kind]: problem || "" }));
+    if (problem) toast.error(problem);
   };
 
   const handleImageSelect = (e) => {
-    const files = Array.from(e.target.files);
-    setImages(prev => [...prev, ...files]);
+    addFiles("images", Array.from(e.target.files), existingImages.length + images.length, setImages);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleVideoSelect = (e) => {
-    const files = Array.from(e.target.files);
-    setVideos(prev => [...prev, ...files]);
+    addFiles("videos", Array.from(e.target.files), existingVideos.length + videos.length, setVideos);
     if (videoInputRef.current) videoInputRef.current.value = "";
+  };
+
+  const showErrors = (found) => {
+    setErrors(found);
+    toast.error(Object.values(found)[0]);
+    // bring the first message into view
+    setTimeout(() => document.querySelector("[data-field-error]")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
   };
 
   const removeNewImage = (idx) => setImages(images.filter((_, i) => i !== idx));
@@ -154,17 +157,18 @@ export default function ProductForm({ mode, initialData }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const errs = validate();
     if (Object.keys(errs).length) {
-      setErrors(errs);
-      toast.error("Please fix form errors");
+      showErrors(errs);
       return;
     }
+    setErrors({});
 
     setSubmitting(true);
     try {
       const parsedAttributes = form.attributes
-        .filter(a => a.key.trim() && a.values.trim())
+        .filter(a => a.key.trim() || a.values.trim())
         .map(a => ({
           key: a.key.trim(),
           values: a.values.split(',').map(v => v.trim()).filter(v => v)
@@ -176,7 +180,7 @@ export default function ProductForm({ mode, initialData }) {
       formData.append("title", form.title);
       formData.append("sku", form.sku);
       formData.append("modelNumber", form.modelNumber);
-      if (form.shortDescription) formData.append("shortDescription", form.shortDescription);
+      formData.append("shortDescription", form.shortDescription);
       formData.append("description", form.description);
       formData.append("tags", JSON.stringify(form.tags));
       formData.append("warranty[type]", form.warranty.type);
@@ -204,7 +208,9 @@ export default function ProductForm({ mode, initialData }) {
       }
       router.push("/seller/refurbished/products");
     } catch (err) {
-      toast.error(err?.response?.data?.message || "Operation failed");
+      const fields = err?.response?.data?.errors;
+      if (fields && Object.keys(fields).length) showErrors(fields);
+      else toast.error(errorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -263,6 +269,7 @@ export default function ProductForm({ mode, initialData }) {
                   value={form.title}
                   onChange={(e) => setForm(p => ({ ...p, title: e.target.value }))}
                   error={errors.title}
+                  maxLength={300}
                   placeholder="e.g. iPhone 13 Pro Max (Refurbished)"
                 />
                 <FieldError err={errors.title} />
@@ -277,6 +284,7 @@ export default function ProductForm({ mode, initialData }) {
                     value={form.modelNumber}
                     onChange={(e) => setForm(p => ({ ...p, modelNumber: e.target.value }))}
                     error={errors.modelNumber}
+                    maxLength={50}
                     placeholder="e.g. MOD-1234"
                   />
                   <FieldError err={errors.modelNumber} />
@@ -289,6 +297,7 @@ export default function ProductForm({ mode, initialData }) {
                     value={form.sku}
                     onChange={(e) => setForm(p => ({ ...p, sku: e.target.value }))}
                     error={errors.sku}
+                    maxLength={50}
                     placeholder="e.g. SKU-1234"
                   />
                   <FieldError err={errors.sku} />
@@ -299,7 +308,10 @@ export default function ProductForm({ mode, initialData }) {
                     value={form.shortDescription}
                     onChange={(e) => setForm(p => ({ ...p, shortDescription: e.target.value }))}
                     placeholder="One-line summary..."
+                    maxLength={500}
+                    error={errors.shortDescription}
                   />
+                  <FieldError err={errors.shortDescription} />
                 </div>
               </div>
 
@@ -352,6 +364,7 @@ export default function ProductForm({ mode, initialData }) {
                       <option key={b._id} value={b._id}>{b.name}</option>
                     ))}
                   </select>
+                  <FieldError err={errors.brandId} />
                 </div>
               </div>
             </Card>
@@ -398,9 +411,10 @@ export default function ProductForm({ mode, initialData }) {
                 <label className="aspect-square flex flex-col items-center justify-center border-2 border-dashed border-gray-200 rounded-xl hover:border-primary-400 hover:bg-primary-50/30 cursor-pointer transition-all group">
                   <Icon icon="mdi:plus" className="w-6 h-6 text-gray-300 group-hover:text-primary-400" />
                   <span className="text-[10px] text-gray-400 mt-1">Add</span>
-                  <input type="file" ref={fileInputRef} onChange={handleImageSelect} accept="image/*" multiple className="hidden" />
+                  <input type="file" ref={fileInputRef} onChange={handleImageSelect} accept={MEDIA.images.types.join(",")} multiple className="hidden" />
                 </label>
               </div>
+              <p className="text-[10px] text-gray-400">JPG, PNG or WEBP, up to 5 MB each. At least one is required.</p>
               <FieldError err={errors.images} />
             </Card>
 
@@ -449,17 +463,18 @@ export default function ProductForm({ mode, initialData }) {
                 </div>
                 <div className="text-center">
                   <p className="text-xs font-semibold text-gray-600 group-hover:text-primary-600">Click to upload video</p>
-                  <p className="text-[10px] text-gray-400 mt-0.5">MP4, WebM, MOV</p>
+                  <p className="text-[10px] text-gray-400 mt-0.5">MP4, WebM or MOV, up to 50 MB each</p>
                 </div>
                 <input
                   type="file"
                   multiple
                   ref={videoInputRef}
-                  accept="video/mp4,video/webm,video/quicktime,video/mkv"
+                  accept={MEDIA.videos.types.join(",")}
                   className="hidden"
                   onChange={handleVideoSelect}
                 />
               </label>
+              <FieldError err={errors.videos} />
             </Card>
           </div>
 
@@ -547,6 +562,7 @@ export default function ProductForm({ mode, initialData }) {
                     <span className="text-xs text-gray-400">{form.warranty.months >= 12 ? `(${Math.floor(form.warranty.months / 12)} yr${form.warranty.months >= 24 ? 's' : ''})` : ""}</span>
                   </div>
                 )}
+                <FieldError err={errors.warranty} />
               </div>
             </Card>
 
@@ -564,6 +580,7 @@ export default function ProductForm({ mode, initialData }) {
                 </button>
               </div>
               <p className="text-[10px] text-gray-400 mb-4">Define key specifications (e.g. RAM, Storage)</p>
+              <FieldError err={errors.attributes} />
 
               <div className="space-y-3">
                 {form.attributes.map((attr, i) => (

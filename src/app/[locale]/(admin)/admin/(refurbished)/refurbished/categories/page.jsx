@@ -37,6 +37,26 @@ function ConfirmDialog({ message, onConfirm, onCancel, loading }) {
   );
 }
 
+/* ─── Form rules (the server checks the same) ────────────── */
+const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+
+function nameProblem(value) {
+  const name = value.trim().replace(/\s+/g, " ");
+  if (!name) return "Category name is required";
+  if (name.length < 2) return "Category name must be at least 2 characters";
+  if (name.length > 50) return "Category name cannot be longer than 50 characters";
+  if (!/^[\p{L}\p{M}\p{N}\s&'().,+/-]+$/u.test(name)) return "Category name can only contain letters, numbers, spaces and & - / + . , ( )";
+  if (!/\p{L}/u.test(name)) return "Category name must contain letters";
+  return null;
+}
+
+function imageProblem(file) {
+  if (!IMAGE_TYPES.includes(file.type)) return "Image must be a PNG, JPG, WEBP or SVG file";
+  if (file.size > MAX_IMAGE_SIZE) return "Image must be smaller than 5 MB";
+  return null;
+}
+
 /* ─── Category Modal ─────────────────────────────────────── */
 function CategoryModal({ mode, initial, onClose, onSuccess }) {
   const [form, setForm] = useState({
@@ -50,12 +70,18 @@ function CategoryModal({ mode, initial, onClose, onSuccess }) {
 
   const validate = () => {
     const e = {};
-    if (!form.name.trim()) e.name = "Category name is required";
+    const name = nameProblem(form.name);
+    if (name) e.name = name;
+    // a new category, or an old one saved without a picture, needs one
+    if (!form.image && !initial?.image) e.image = "Please upload a category image";
+    // a refused file stays reported while the old picture is still the one shown
+    else if (errors.image) e.image = errors.image;
     return e;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const errs = validate();
     if (Object.keys(errs).length) {
       setErrors(errs);
@@ -86,18 +112,28 @@ function CategoryModal({ mode, initial, onClose, onSuccess }) {
       onSuccess();
       onClose();
     } catch (err) {
-      toast.error(err?.response?.data?.message || "Operation failed");
+      const message = err?.response?.data?.message || "Operation failed";
+      // a name clash belongs under the name field
+      if (err?.response?.status === 409) setErrors((p) => ({ ...p, name: message }));
+      else toast.error(message);
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleFileChange = (file) => {
-    if (file) {
-      setForm((p) => ({ ...p, image: file }));
-      setPreview(URL.createObjectURL(file));
-      setErrors((p) => ({ ...p, image: "" }));
+    if (!file) return;
+    const problem = imageProblem(file);
+    if (problem) {
+      // keep what was shown before the refused file
+      setForm((p) => ({ ...p, image: null }));
+      setPreview(initial?.image || null);
+      setErrors((p) => ({ ...p, image: problem }));
+      return;
     }
+    setForm((p) => ({ ...p, image: file }));
+    setPreview(URL.createObjectURL(file));
+    setErrors((p) => ({ ...p, image: "" }));
   };
 
   return (
@@ -112,14 +148,18 @@ function CategoryModal({ mode, initial, onClose, onSuccess }) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+        <form onSubmit={handleSubmit} className="p-6 space-y-6" noValidate>
           {/* Category Name */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Category Name *</label>
             <input
               type="text"
+              maxLength={50}
               value={form.name}
-              onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+              onChange={(e) => {
+                setForm((p) => ({ ...p, name: e.target.value }));
+                if (errors.name) setErrors((p) => ({ ...p, name: nameProblem(e.target.value) || "" }));
+              }}
               placeholder="e.g. Phones, Tablets"
               className={`w-full h-12 px-4 rounded-2xl border focus:outline-none focus:border-primary-500
                 ${errors.name ? "border-red-400" : "border-gray-200"}`}
@@ -131,7 +171,8 @@ function CategoryModal({ mode, initial, onClose, onSuccess }) {
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Category Image *</label>
             <div
-              className="border-2 border-dashed border-gray-300 rounded-3xl p-8 text-center hover:border-primary-400 transition-colors cursor-pointer"
+              className={`border-2 border-dashed rounded-3xl p-8 text-center hover:border-primary-400 transition-colors cursor-pointer
+                ${errors.image ? "border-red-400" : "border-gray-300"}`}
               onClick={() => document.getElementById("icon-upload").click()}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
@@ -142,9 +183,12 @@ function CategoryModal({ mode, initial, onClose, onSuccess }) {
               <input
                 id="icon-upload"
                 type="file"
-                accept="image/*"
+                accept={IMAGE_TYPES.join(",")}
                 className="hidden"
-                onChange={(e) => e.target.files?.[0] && handleFileChange(e.target.files[0])}
+                onChange={(e) => {
+                  handleFileChange(e.target.files?.[0]);
+                  e.target.value = ""; // the same file can be picked again
+                }}
               />
 
               {preview ? (
@@ -158,7 +202,7 @@ function CategoryModal({ mode, initial, onClose, onSuccess }) {
                 <div>
                   <Icon icon="mdi:cloud-upload-outline" className="w-12 h-12 mx-auto text-gray-400 mb-3" />
                   <p className="text-gray-600">Click to upload or drag & drop</p>
-                  <p className="text-xs text-gray-500 mt-1">PNG, JPG, SVG (Recommended 512x512)</p>
+                  <p className="text-xs text-gray-500 mt-1">PNG, JPG, WEBP or SVG up to 5 MB (Recommended 512x512)</p>
                 </div>
               )}
             </div>
