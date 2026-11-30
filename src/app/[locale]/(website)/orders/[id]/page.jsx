@@ -746,7 +746,7 @@ export default function OrderDetailPage() {
             </div>
           </div>
 
-          {/* Shipment Tracking (refurbished only) */}
+          {/* Shipment Tracking */}
           {shipmentCreated && (
             <div className="bg-white rounded-2xl border border-cyan-100 shadow-sm overflow-hidden">
               <div className="px-5 py-4 border-b border-cyan-50 flex items-center gap-2">
@@ -765,12 +765,6 @@ export default function OrderDetailPage() {
                   <a href={shipment.trackingUrl} target="_blank" rel="noopener noreferrer"
                     className="w-full flex items-center justify-center gap-2 bg-cyan-50 hover:bg-cyan-100 text-cyan-700 text-xs font-bold py-2.5 rounded-xl transition-colors">
                     <Icon icon="mdi:map-search-outline" className="w-4 h-4" /> Track My Shipment
-                  </a>
-                )}
-                {shipment.labelUrl && (
-                  <a href={shipment.labelUrl} target="_blank" rel="noopener noreferrer"
-                    className="w-full flex items-center justify-center gap-2 bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-bold py-2.5 rounded-xl transition-colors">
-                    <Icon icon="mdi:download" className="w-4 h-4" /> Download Shipping Label
                   </a>
                 )}
               </div>
