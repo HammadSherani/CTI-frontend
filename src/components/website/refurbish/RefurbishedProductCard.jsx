@@ -125,7 +125,7 @@ export default function RefurbishedProductCard({ product }) {
   const categoryName = product.categoryName || product.categoryId?.name || '';
   const shortDescription = product.shortDescription || '';
   const showStock = stock !== null && stock > 0 && stock <= 5;
-  const mainImage = product.src || defaultVariant?.images?.[0]?.url || '/assets/placeholder.jpg';
+  const mainImage = product.src || product.images?.[0]?.url || defaultVariant?.images?.[0]?.url || '/assets/placeholder.jpg';
   const videoSrc = extractProductVideo(product, defaultVariant);
   const offAmount = mrp > price ? mrp - price : 0;
   const isFlashDeal = product.isFlashDeal || false;

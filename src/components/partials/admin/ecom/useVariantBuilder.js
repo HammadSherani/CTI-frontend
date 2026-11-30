@@ -217,6 +217,9 @@ export function useVariantBuilder(initialVariants = [], product = null) {
           ...liveDefaultRow,
           _id: undefined, // Do NOT inherit the ID of the default variant
           sku: "", // Reset SKU because SKUs must be unique for each variant
+          // no photos of its own yet: the store shows the product's main photos
+          existingImages: [],
+          imageFiles: [],
         };
         // a new size of a color takes that color's photos, not the base photos
         const color = colorOf(attrs.map((a) => ({ ...a, colorHex: a.hex })));

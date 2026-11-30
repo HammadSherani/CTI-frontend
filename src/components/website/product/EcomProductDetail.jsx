@@ -22,6 +22,7 @@ import { ThumbnailVideoPreview, MainVideoHoverPlayer } from '@/components/common
 import ProductActivityIndicator from '@/components/common/ProductActivityIndicator';
 import DeliveryPartners from '@/components/common/DeliveryPartners';
 import SellerSocialLinks from '@/components/website/SellerSocialLinks';
+import { productGallery, firstPhotoIndex } from '@/helper/productGallery';
 
 export default function EcomProductDetail({ params }) {
   const router = useRouter();
@@ -252,23 +253,15 @@ export default function EcomProductDetail({ params }) {
   const isCartLoading = cartLoadingIds.includes(currentUniqueId);
 
   /* ── Build media gallery ── */
-  const productVideos = (productData?.videos || []).map(v => v?.url || v);
-  const selectedVariantImages = (selectedVariant?.images || []).map(i => i?.url || i);
-  const otherImages = variants
-    .filter(v => v._id !== selectedVariantId)
-    .flatMap(v => (v.images || []).map(i => i?.url || i));
-  const productImages = (productData?.images || []).map(i => i?.url || i);
-
-  const uniqueVariantImages = selectedVariantImages.filter(img => !productImages.includes(img));
-  const sharedVariantImages = selectedVariantImages.filter(img => productImages.includes(img));
-
-  let allMedia = [...new Set([...productVideos, ...uniqueVariantImages, ...sharedVariantImages, ...productImages, ...otherImages])].filter(Boolean);
-  if (!allMedia.length) allMedia = ['/assets/placeholder.jpg'];
+  const allMedia = productGallery(productData, selectedVariant);
 
   // Visible thumbnails
-  const visibleThumbs = allMedia.slice(thumbStart, thumbStart + THUMBS_PER_VIEW);
-  const canScrollUp = thumbStart > 0;
-  const canScrollDown = thumbStart + THUMBS_PER_VIEW < allMedia.length;
+  // another option can have fewer photos than the one before
+  const firstThumb = Math.min(thumbStart, Math.max(0, allMedia.length - THUMBS_PER_VIEW));
+  const shownIndex = selectedImage < allMedia.length ? selectedImage : firstPhotoIndex(allMedia);
+  const visibleThumbs = allMedia.slice(firstThumb, firstThumb + THUMBS_PER_VIEW);
+  const canScrollUp = firstThumb > 0;
+  const canScrollDown = firstThumb + THUMBS_PER_VIEW < allMedia.length;
 
   const categoryName = productData.categoryId?.title || '';
   const brandName = productData.brandId?.title || '';
@@ -309,7 +302,7 @@ export default function EcomProductDetail({ params }) {
     if (Object.keys(next).length === 0) {
       const def = variants.find(v => v.isDefault) || variants[0];
       setSelectedVariantId(def?._id || null);
-      setSelectedImage(0);
+      setSelectedImage(firstPhotoIndex(productGallery(productData, def)));
       setThumbStart(0);
       return;
     }
@@ -322,7 +315,7 @@ export default function EcomProductDetail({ params }) {
 
     if (match) {
       setSelectedVariantId(match._id);
-      setSelectedImage(0);
+      setSelectedImage(firstPhotoIndex(productGallery(productData, match)));
       setThumbStart(0);
     } else {
       setSelectedVariantId(null);
@@ -432,7 +425,7 @@ export default function EcomProductDetail({ params }) {
                   )}
                   <div className="flex sm:flex-col gap-2">
                     {visibleThumbs.map((media, i) => {
-                      const realIndex = thumbStart + i;
+                      const realIndex = firstThumb + i;
                       const isVideo = typeof media === 'string'
                         ? media.match(/\.(mp4|webm|ogg|mov)$/i)
                         : media?.type?.startsWith('video');
@@ -445,7 +438,7 @@ export default function EcomProductDetail({ params }) {
                           onClick={() => setSelectedImage(realIndex)}
                           onMouseEnter={() => setSelectedImage(realIndex)}
                           className={`relative w-14 h-14 sm:w-16 sm:h-16 flex-shrink-0 rounded-xl overflow-hidden border-2 transition-all bg-white p-1 cursor-pointer ${
-                            selectedImage === realIndex
+                            shownIndex === realIndex
                               ? 'border-primary-500 shadow-md ring-2 ring-primary-100'
                               : 'border-gray-200 hover:border-gray-400 opacity-75 hover:opacity-100'
                           }`}
@@ -480,7 +473,7 @@ export default function EcomProductDetail({ params }) {
                     </span>
                   )}
                   {(() => {
-                    const activeMedia = allMedia[selectedImage] || '/assets/placeholder.jpg';
+                    const activeMedia = allMedia[shownIndex] || '/assets/placeholder.jpg';
                     const isVideo = typeof activeMedia === 'string'
                       ? activeMedia.match(/\.(mp4|webm|ogg|mov)$/i)
                       : activeMedia?.type?.startsWith('video');
@@ -628,7 +621,11 @@ export default function EcomProductDetail({ params }) {
                       return (
                         <button
                           key={v._id}
-                          onClick={() => setSelectedVariantId(v._id)}
+                          onClick={() => {
+                            setSelectedVariantId(v._id);
+                            setSelectedImage(firstPhotoIndex(productGallery(productData, v)));
+                            setThumbStart(0);
+                          }}
                           className={`px-3.5 py-1.5 rounded-xl border-2 text-xs font-bold transition-all duration-200 cursor-pointer ${isSelected ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 bg-gray-50 text-gray-700 hover:border-primary-300'}`}
                         >
                           {v.title || 'Default'}
@@ -1060,7 +1057,7 @@ export default function EcomProductDetail({ params }) {
         isOpen={isGalleryOpen}
         onClose={() => setIsGalleryOpen(false)}
         mediaList={allMedia}
-        initialIndex={selectedImage}
+        initialIndex={shownIndex}
       />
     </div>
   );

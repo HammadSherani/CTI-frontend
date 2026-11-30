@@ -26,6 +26,7 @@ import ProductActivityIndicator from '@/components/common/ProductActivityIndicat
 import DeliveryPartners from '@/components/common/DeliveryPartners';
 import SellerSocialLinks from '@/components/website/SellerSocialLinks';
 import useReturnWindow from '@/hooks/useReturnWindow';
+import { productGallery, firstPhotoIndex } from '@/helper/productGallery';
 
 export default function RefurbishedProductDetail({ params }) {
   const router = useRouter();
@@ -296,40 +297,22 @@ export default function RefurbishedProductDetail({ params }) {
   const quantity = Math.min(pickedQuantity, Math.max(1, stockCount));
 
   /* ── Build media gallery ── */
-  const toUrls = (list) => (list || []).map(item => item?.url || item);
-  const productVideos = toUrls(productData?.videos);
-  const productImages = toUrls(productData?.images);
+  const allMedia = productGallery(productData, selectedVariant);
 
-  const buildGallery = (variant) => {
-    const variantImages = toUrls(variant?.images);
-    const otherImages = variants.filter(v => v._id !== variant?._id).flatMap(v => toUrls(v.images));
-    const uniqueVariantImages = variantImages.filter(img => !productImages.includes(img));
-    const sharedVariantImages = variantImages.filter(img => productImages.includes(img));
-    const media = [...new Set([...productVideos, ...uniqueVariantImages, ...sharedVariantImages, ...productImages, ...otherImages])].filter(Boolean);
-    return media.length ? media : ['/assets/placeholder.jpg'];
-  };
-
-  const allMedia = buildGallery(selectedVariant);
-
-  /* Selects a variant and brings its first photo into the main gallery slot.
-     Videos sit at the start of the gallery, so index 0 is not always an image. */
+  /* Selects a variant and brings its first photo into the main gallery slot. */
   const selectVariant = (variant) => {
     if (!variant) return;
     setSelectedVariantId(variant._id);
-
-    const media = buildGallery(variant);
-    const variantImages = toUrls(variant.images);
-    const target = media.find(m => variantImages.includes(m))
-      ?? media.find(m => !/\.(mp4|webm|ogg|mov)$/i.test(m));
-    const index = Math.max(0, media.indexOf(target));
-
-    setSelectedImage(index);
-    setThumbStart(index < THUMBS_PER_VIEW ? 0 : Math.min(index, media.length - THUMBS_PER_VIEW));
+    setSelectedImage(firstPhotoIndex(productGallery(productData, variant)));
+    setThumbStart(0);
   };
 
-  const visibleThumbs = allMedia.slice(thumbStart, thumbStart + THUMBS_PER_VIEW);
-  const canScrollUp = thumbStart > 0;
-  const canScrollDown = thumbStart + THUMBS_PER_VIEW < allMedia.length;
+  // another option can have fewer photos than the one before
+  const firstThumb = Math.min(thumbStart, Math.max(0, allMedia.length - THUMBS_PER_VIEW));
+  const shownIndex = selectedImage < allMedia.length ? selectedImage : firstPhotoIndex(allMedia);
+  const visibleThumbs = allMedia.slice(firstThumb, firstThumb + THUMBS_PER_VIEW);
+  const canScrollUp = firstThumb > 0;
+  const canScrollDown = firstThumb + THUMBS_PER_VIEW < allMedia.length;
 
   /* ── Attribute selectors ── */
   const attrTypes = Array.from(new Set(variants.flatMap(v => (v.attributes || []).map(a => a.name))));
@@ -524,7 +507,7 @@ export default function RefurbishedProductDetail({ params }) {
                   )}
                   <div className="flex sm:flex-col gap-2">
                     {visibleThumbs.map((media, i) => {
-                      const realIndex = thumbStart + i;
+                      const realIndex = firstThumb + i;
                       const isVideo = typeof media === 'string'
                         ? media.match(/\.(mp4|webm|ogg|mov)$/i)
                         : media?.type?.startsWith('video');
@@ -537,7 +520,7 @@ export default function RefurbishedProductDetail({ params }) {
                           onClick={() => setSelectedImage(realIndex)}
                           onMouseEnter={() => setSelectedImage(realIndex)}
                           className={`relative w-14 h-14 sm:w-16 sm:h-16 flex-shrink-0 rounded-xl overflow-hidden border-2 transition-all bg-white p-1 cursor-pointer ${
-                            selectedImage === realIndex
+                            shownIndex === realIndex
                               ? 'border-primary-500 shadow-md ring-2 ring-primary-100'
                               : 'border-gray-200 hover:border-gray-400 opacity-75 hover:opacity-100'
                           }`}
@@ -576,7 +559,7 @@ export default function RefurbishedProductDetail({ params }) {
                   </span>
 
                   {(() => {
-                    const activeMedia = allMedia[selectedImage] || '/assets/placeholder.jpg';
+                    const activeMedia = allMedia[shownIndex] || '/assets/placeholder.jpg';
                     const isVideo = typeof activeMedia === 'string'
                       ? activeMedia.match(/\.(mp4|webm|ogg|mov)$/i)
                       : activeMedia?.type?.startsWith('video');
@@ -1305,7 +1288,7 @@ export default function RefurbishedProductDetail({ params }) {
         isOpen={isGalleryOpen}
         onClose={() => setIsGalleryOpen(false)}
         mediaList={allMedia}
-        initialIndex={selectedImage}
+        initialIndex={shownIndex}
       />
     </div>
   );

@@ -519,7 +519,7 @@ export default function CreateAdCampaignPage() {
                     const selected = selectedProductIds.includes(prod._id);
                     const defaultVariant = prod.variants?.find(v => v.isDefault) || prod.variants?.[0];
                     const displayPrice = defaultVariant?.sellingPrice || defaultVariant?.price || 0;
-                    const mainImage = defaultVariant?.images?.[0]?.url || prod.images?.[0]?.url;
+                    const mainImage = prod.images?.[0]?.url || defaultVariant?.images?.[0]?.url;
                     const prodTitle = prod.title || prod.name || 'Untitled Product';
                     return (
                       <label

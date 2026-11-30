@@ -44,8 +44,8 @@ function ProductCard({ product, isWishlisted = false, onWishlist }) {
   const isLowStock = Number(stock) > 0 && Number(stock) <= 5;
 
   const initialImage =
-    defaultVariant.images?.[0]?.url ||
     images?.[0]?.url ||
+    defaultVariant.images?.[0]?.url ||
     '/assets/placeholder.jpg';
 
   const [imgSrc, setImgSrc] = useState(initialImage);

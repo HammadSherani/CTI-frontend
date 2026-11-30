@@ -284,35 +284,9 @@ function SpecsEditor({ specs = [], onChange }) {
 /* ══════════════════════════════════════════════════════════
    PANEL A — Base / Default Variant Details (Always Visible)
    ══════════════════════════════════════════════════════════ */
-function DefaultVariantPanel({ row, updateRow, addRowImages, errors, product, hasColors }) {
-  const totalImgs = (row.existingImages?.length || 0) + (row.imageFiles?.length || 0);
+function DefaultVariantPanel({ row, updateRow, errors, product }) {
   const priceErr = errors[`${row.key}_price`];
   const productImages = product?.images || [];
-
-  const allPreviews = React.useMemo(() => [
-    ...(row.existingImages || []).map((i) => ({ src: i.url, isExisting: true })),
-    ...(row.imageFiles || []).map((f) => ({ src: URL.createObjectURL(f), isExisting: false })),
-  ], [row.existingImages, row.imageFiles]);
-
-  const handleFiles = (files) => {
-    const arr = Array.from(files);
-    const wrong = arr.find((f) => !IMAGE_TYPES.includes(f.type) || f.size > 5 * 1024 * 1024);
-    if (wrong) {
-      toast.error(IMAGE_TYPES.includes(wrong.type) ? `"${wrong.name}" is larger than 5 MB` : `"${wrong.name}" is not a supported image. Use JPG, PNG or WEBP`);
-      return;
-    }
-    if (totalImgs + arr.length > 5) { toast.error("You can add at most 5 images per variant"); return; }
-    addRowImages(row.key, arr);
-  };
-
-  const removeImg = (idx, isExisting) => {
-    if (isExisting) {
-      updateRow(row.key, "existingImages", (row.existingImages || []).filter((_, i) => i !== idx));
-    } else {
-      const existingCount = row.existingImages?.length || 0;
-      updateRow(row.key, "imageFiles", (row.imageFiles || []).filter((_, i) => i !== (idx - existingCount)));
-    }
-  };
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200/75 shadow-sm p-5 space-y-4">
@@ -322,19 +296,15 @@ function DefaultVariantPanel({ row, updateRow, addRowImages, errors, product, ha
           <Icon icon="mdi:package-variant-closed" className="w-5 h-5 text-white" />
         </div>
         <div>
-          <h3 className="font-bold text-gray-900 text-sm">Step 1: Base Product Details (Fallback)</h3>
-          <p className="text-[11px] text-gray-400 font-medium">Set the primary price, inventory, and images</p>
+          <h3 className="font-bold text-gray-900 text-sm">Step 1: Base Product Details</h3>
+          <p className="text-[11px] text-gray-400 font-medium">Set the price and stock</p>
         </div>
       </div>
 
       <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 flex gap-2.5 items-start">
         <Icon icon="mdi:lightning-bolt" className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
         <p className="text-[11px] text-blue-850 leading-relaxed">
-          {hasColors ? (
-            <><strong>Starting values:</strong> new options begin with this price, stock and discount. The product&apos;s main photos stay separate; add each color&apos;s photos below.</>
-          ) : (
-            <><strong>Fallback pricing & photos:</strong> If you enable variants, any variant price or photo left empty below will automatically use these base details. This saves you from entering the same values or images multiple times.</>
-          )}
+          If you add variants, they start with this price, stock and discount. An option without its own photos shows the main product photos.
         </p>
       </div>
 
@@ -387,49 +357,18 @@ function DefaultVariantPanel({ row, updateRow, addRowImages, errors, product, ha
         </div>
       </div>
 
-      {/* Images */}
-      {hasColors ? (
-        <div>
-          <p className="text-xs font-bold text-gray-600 mb-2">Main product photos</p>
-          <div className="flex flex-wrap gap-2.5">
-            {productImages.map((image) => (
-              <img key={image.url} src={image.url} alt="" className="w-16 h-16 rounded-xl object-cover border border-gray-200" />
-            ))}
-          </div>
-          <p className="text-[11px] text-gray-400 mt-1.5">
-            {productImages.length ? "To change these, edit the product." : "This product has no main photo yet. Add one in Edit Product."}
-          </p>
+      {/* Main photos, changed in the product form only */}
+      <div>
+        <p className="text-xs font-bold text-gray-600 mb-2">Main product photos</p>
+        <div className="flex flex-wrap gap-2.5">
+          {productImages.map((image) => (
+            <img key={image.url} src={image.url} alt="" className="w-16 h-16 rounded-xl object-cover border border-gray-200" />
+          ))}
         </div>
-      ) : (
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <label className="text-xs font-bold text-gray-600">Product Images</label>
-            <span className="text-[10px] text-gray-400">{totalImgs}/5</span>
-          </div>
-          <div className="flex flex-wrap gap-2.5">
-            {allPreviews.map((img, idx) => (
-              <div key={idx} className="relative w-16 h-16 group rounded-xl overflow-hidden border border-gray-200 bg-gray-55 flex items-center justify-center">
-                <img src={img.src} className="w-full h-full object-cover" alt="" />
-                <button
-                  type="button"
-                  onClick={() => removeImg(idx, img.isExisting)}
-                  className="absolute top-1 right-1 w-5 h-5 bg-red-500 rounded-lg text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                >
-                  <Icon icon="mdi:close" className="w-3 h-3" />
-                </button>
-                {idx === 0 && <span className="absolute bottom-1 left-1 text-[8px] bg-black/60 text-white px-1.5 py-0.5 rounded font-black uppercase">Main</span>}
-              </div>
-            ))}
-            {totalImgs < 5 && (
-              <label className="w-16 h-16 flex flex-col items-center justify-center border-2 border-dashed border-gray-200 hover:border-primary-400 hover:bg-primary-50/20 rounded-xl cursor-pointer transition-all group">
-                <Icon icon="mdi:camera-plus-outline" className="w-5 h-5 text-gray-300 group-hover:text-primary-400" />
-                <span className="text-[9px] text-gray-400 mt-0.5">Add</span>
-                <input type="file" multiple accept={IMAGE_TYPES.join(",")} className="hidden" onChange={(e) => handleFiles(e.target.files)} />
-              </label>
-            )}
-          </div>
-        </div>
-      )}
+        <p className="text-[11px] text-gray-400 mt-1.5">
+          {productImages.length ? "To change these, edit the product." : "This product has no main photo yet. Add one in Edit Product."}
+        </p>
+      </div>
     </div>
   );
 }
@@ -1425,7 +1364,7 @@ export default function VariantBuilder({
 
       {/* STEP 1: BASE FALLBACK DETAILS */}
       <div className={activeStep === 1 ? "ring-2 ring-emerald-500/20 rounded-2xl" : ""}>
-        <DefaultVariantPanel row={defaultRow} updateRow={updateRow} addRowImages={addRowImages} errors={errors} product={product} hasColors={colors.length > 0} />
+        <DefaultVariantPanel row={defaultRow} updateRow={updateRow} errors={errors} product={product} />
       </div>
 
       {/* STEP 2: ENABLE OPTIONS & ATTRIBUTE SELECTION */}

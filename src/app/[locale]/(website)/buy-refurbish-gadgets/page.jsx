@@ -34,7 +34,7 @@ export default function Refurbish() {
   const mapProduct = (p) => {
     if (!p) return null;
     const defaultVar = p.variants?.find(v => v.isDefault) || p.variants?.[0];
-    const src = defaultVar?.images?.[0]?.url || p.images?.[0]?.url || '/assets/placeholder.jpg';
+    const src = p.images?.[0]?.url || defaultVar?.images?.[0]?.url || '/assets/placeholder.jpg';
     const price = defaultVar ? (defaultVar.discountPrice || defaultVar.sellingPrice || 0) : 0;
     const mrp = defaultVar ? (defaultVar.sellingPrice || 0) : 0;
     const discount = defaultVar?.discountPercentage || 0;
@@ -74,7 +74,7 @@ export default function Refurbish() {
   const mapFlashProduct = (p, discountPercentage, isFlashDeal = true) => {
     if (!p) return null;
     const defaultVar = p.variants?.find(v => v.isDefault) || p.variants?.[0];
-    const src = defaultVar?.images?.[0]?.url || p.images?.[0]?.url || '/assets/placeholder.jpg';
+    const src = p.images?.[0]?.url || defaultVar?.images?.[0]?.url || '/assets/placeholder.jpg';
     const storePrice = defaultVar ? (defaultVar.discountPrice || defaultVar.sellingPrice || 0) : 0;
     const mrp = defaultVar ? (defaultVar.sellingPrice || 0) : 0;
 

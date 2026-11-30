@@ -574,12 +574,12 @@ export default function ProductForm({ mode = "create", initialData = null, admin
         pricing.discountPercentage = `Discount must be between 1 and ${maxDiscount}%`;
       }
       problems.push(...Object.values(pricing));
+    }
 
-      if (previews.length === 0) {
-        const message = "At least 1 product image is required";
-        setImgErr(message);
-        problems.push(message);
-      }
+    if (previews.length === 0) {
+      const message = "At least 1 product image is required";
+      setImgErr(message);
+      problems.push(message);
     }
 
     if (adminMode && mode === "create" && type !== "refurbished" && !selectedSellerId) {
@@ -635,9 +635,13 @@ export default function ProductForm({ mode = "create", initialData = null, admin
         if (dirtyFields.subCategoryId && type !== "refurbished") fd.append("subCategoryId", productData.subCategoryId);
         if (dirtyFields.brandId) fd.append("brandId", productData.brandId);
 
-        previews
-          .filter((u) => !u.startsWith("blob:"))
-          .forEach((u) => fd.append("existingImages", u));
+        const keptImageUrls = previews.filter((u) => !u.startsWith("blob:"));
+        if (keptImageUrls.length) keptImageUrls.forEach((u) => fd.append("existingImages", u));
+        else fd.append("existingImages", "[]");
+
+        // the order on screen, the first one being the main image ("new:0" = the first new file)
+        let added = 0;
+        fd.append("imageOrder", JSON.stringify(previews.map((u) => (u.startsWith("blob:") ? `new:${added++}` : u))));
 
         const keptVideoUrls = videoPreviews.filter((u) => !u.startsWith("blob:"));
         if (keptVideoUrls.length) keptVideoUrls.forEach((u) => fd.append("existingVideos", u));
@@ -913,16 +917,11 @@ export default function ProductForm({ mode = "create", initialData = null, admin
                       Manage Variants →
                     </button>
                   )}
-                  {(adminMode || type === "refurbished") && initialData?._id && (
+                  {type === "refurbished" && initialData?._id && (
                     <button
                       type="button"
                       onClick={() => {
-                        if (type === "refurbished") {
-                          router.push(adminMode ? `/admin/refurbished/products/${initialData._id}/variants` : `/seller/refurbished/products/${initialData._id}/variants`);
-                        } else {
-                          // Standard admin variants URL (assuming it exists or will be added if admin manages variants)
-                          router.push(`/admin/ecom/products/${initialData._id}/variants`);
-                        }
+                        router.push(adminMode ? `/admin/refurbished/products/${initialData._id}/variants` : `/seller/refurbished/products/${initialData._id}/variants`);
                       }}
                       className="px-4 py-2 bg-white text-primary-600 text-sm font-semibold rounded-xl border border-primary-200 hover:bg-primary-50 transition-colors whitespace-nowrap"
                     >
@@ -953,7 +952,11 @@ export default function ProductForm({ mode = "create", initialData = null, admin
                     <Icon icon="mdi:information" className="w-5 h-5 text-primary-500 flex-shrink-0 mt-0.5" />
                     <div>
                       <p className="text-sm font-semibold text-primary-900 mb-1">Pricing is managed in variants.</p>
-                      <p className="text-xs text-primary-700 max-w-sm">Every product has at least one default variant. Manage prices, stock, and options from the Variant Manager.</p>
+                      <p className="text-xs text-primary-700 max-w-sm">
+                        {adminMode && type !== "refurbished"
+                          ? "The seller manages this product's prices, stock and options."
+                          : "Every product has at least one default variant. Manage prices, stock, and options from the Variant Manager."}
+                      </p>
                     </div>
                   </div>
                   {(!adminMode && type !== "refurbished") && (
@@ -965,15 +968,11 @@ export default function ProductForm({ mode = "create", initialData = null, admin
                       Manage Variants
                     </button>
                   )}
-                  {(adminMode || type === "refurbished") && (
+                  {type === "refurbished" && (
                     <button
                       type="button"
                       onClick={() => {
-                        if (type === "refurbished") {
-                          router.push(adminMode ? `/admin/refurbished/products/${initialData._id}/variants` : `/seller/refurbished/products/${initialData._id}/variants`);
-                        } else {
-                          router.push(`/admin/ecom/products/${initialData._id}/variants`);
-                        }
+                        router.push(adminMode ? `/admin/refurbished/products/${initialData._id}/variants` : `/seller/refurbished/products/${initialData._id}/variants`);
                       }}
                       className="flex-shrink-0 px-5 py-2.5 bg-primary-600 text-white text-xs font-bold rounded-xl hover:bg-primary-700 transition-colors shadow-sm whitespace-nowrap"
                     >

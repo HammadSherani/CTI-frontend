@@ -274,7 +274,7 @@ export default function EditAdCampaignPage() {
                     <p className="p-6 text-center text-sm text-slate-400">No products found</p>
                   ) : filteredProducts.map(prod => {
                     const selected = selectedProductIds.includes(prod._id);
-                    const mainImg  = prod.variants?.[0]?.images?.[0]?.url || prod.images?.[0]?.url;
+                    const mainImg  = prod.images?.[0]?.url || prod.variants?.[0]?.images?.[0]?.url;
                     return (
                       <label key={prod._id} className={`flex items-center gap-3 p-3 cursor-pointer transition-colors ${selected ? 'bg-primary-50' : 'hover:bg-slate-50'}`}>
                         <input type="checkbox" checked={selected} onChange={() => toggleProduct(prod._id)} className="w-4 h-4 text-primary-600 rounded border-slate-300" />
