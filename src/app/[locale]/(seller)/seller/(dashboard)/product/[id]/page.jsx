@@ -20,23 +20,13 @@ export default function ViewProductPage({ params }) {
   const [variants, setVariants] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Derive allImages from all variants (product.images is only a 1-image cache)
+  // the main photos first, then the photos of the variants
   const allImages = React.useMemo(() => {
-    const seen = new Set();
-    const imgs = [];
-    variants.forEach((v) => {
-      (v.images || []).forEach((img) => {
-        if (img.url && !seen.has(img.url)) {
-          seen.add(img.url);
-          imgs.push(img);
-        }
-      });
+    const byUrl = new Map();
+    [...(product?.images || []), ...variants.flatMap((v) => v.images || [])].forEach((img) => {
+      if (img.url && !byUrl.has(img.url)) byUrl.set(img.url, img);
     });
-    // Fallback to product.images if no variant images
-    if (imgs.length === 0 && product?.images?.length) {
-      return product.images;
-    }
-    return imgs;
+    return [...byUrl.values()];
   }, [variants, product]);
 
   useEffect(() => {

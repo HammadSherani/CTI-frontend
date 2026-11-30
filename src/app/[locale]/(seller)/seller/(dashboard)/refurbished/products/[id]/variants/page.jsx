@@ -9,19 +9,30 @@ import { useSelector } from "react-redux";
 import VariantBuilder from "@/components/partials/admin/ecom/variantBuilder";
 import { useVariantBuilder, appendVariantImages } from "@/components/partials/admin/ecom/useVariantBuilder";
 import { errorText } from "@/helper/errorText";
+import { ApprovalNotice } from "@/components/seller/ApprovalStatus";
 
 /* ──────────────────────────────────────────────────────────
    INNER COMPONENT — mounted only after data is ready
 ────────────────────────────────────────────────────────── */
-function VariantManager({ product, initialVariants }) {
+function VariantManager({ product, initialVariants, onImagesSaved }) {
   const router = useRouter();
   const { token } = useSelector((s) => s.auth);
   const [submitting, setSubmitting] = useState(false);
   const [variantErrors, setVariantErrors] = useState({});
+  const [photosDirty, setPhotosDirty] = useState(false);
 
   const vb = useVariantBuilder(initialVariants, product);
 
   const handleSave = async () => {
+    if (photosDirty) {
+      toast.error("You changed the main photos. Press Save Photos in Step 1 first, or Undo.");
+      return;
+    }
+    // turning the options off deletes them: ask first
+    const saved = initialVariants.filter((v) => v.attributes?.length).length;
+    if (saved && !vb.rows.some((r) => r.combo.length) && !window.confirm(`This will delete your ${saved} saved variants and keep only one. Continue?`)) {
+      return;
+    }
     const errs = vb.validate();
     if (Object.keys(errs).length) {
       setVariantErrors(errs);
@@ -38,13 +49,13 @@ function VariantManager({ product, initialVariants }) {
 
       appendVariantImages(fd, vb.rows);
 
-      await axiosInstance.post(
+      const { data } = await axiosInstance.post(
         `/seller/refurbished-products/products/${product._id}/variants`,
         fd,
         { headers: { Authorization: `Bearer ${token}`, "Content-Type": "multipart/form-data" } }
       );
 
-      toast.success("Variants saved! 🎉");
+      toast.success(data?.message || "Variants saved");
       router.push("/seller/refurbished/products");
     } catch (err) {
       toast.error(err?.response?.data?.message || "Failed to save variants.");
@@ -110,10 +121,18 @@ function VariantManager({ product, initialVariants }) {
         </div>
 
         {/* Builder */}
+        <ApprovalNotice product={product} className="mb-5" />
         <VariantBuilder
           {...vb}
           errors={variantErrors}
           product={product}
+          mainPhotos={{
+            saveUrl: `/seller/refurbished-products/products/${product._id}`,
+            token,
+            needsApproval: true,
+            onDirtyChange: setPhotosDirty,
+            onSaved: onImagesSaved,
+          }}
         />
 
         {/* Bottom save */}
@@ -173,5 +192,11 @@ export default function AdminRefurbishVariantManagementPage({ params }) {
     );
   }
 
-  return <VariantManager product={product} initialVariants={initialVariants} />;
+  return (
+    <VariantManager
+      product={product}
+      initialVariants={initialVariants}
+      onImagesSaved={(images) => setProduct((current) => ({ ...current, images, adminApprovalStatus: "pending", adminRejectionReason: "" }))}
+    />
+  );
 }

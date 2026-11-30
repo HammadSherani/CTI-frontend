@@ -13,6 +13,7 @@ import { toast } from "react-toastify";
 import Button from "@/components/partials/admin/ecom/myButton";
 import { useRouter } from '@/i18n/navigation';
 import { errorText } from "@/helper/errorText";
+import { ApprovalBadge, approvalOf } from "@/components/seller/ApprovalStatus";
 
 /* ─── Confirm Dialog ─────────────────────────────────────── */
 function ConfirmDialog({ message, onConfirm, onCancel }) {
@@ -47,6 +48,7 @@ export default function RefurbishedProductsPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [approvalFilter, setApprovalFilter] = useState("");
   const [confirm, setConfirm] = useState(null);
   const { token } = useSelector((s) => s.auth);
   const router = useRouter();
@@ -99,19 +101,28 @@ export default function RefurbishedProductsPage() {
 
   const filtered = products.filter((p) => {
     const name = `${p.title || ""} ${p.sku || ""} ${p.categoryId?.name || ""} ${p.brandId?.name || ""}`.toLowerCase();
-    return name.includes(search.toLowerCase());
+    return name.includes(search.toLowerCase()) && (!approvalFilter || approvalOf(p) === approvalFilter);
   });
+  const countOf = (status) => products.filter((p) => approvalOf(p) === status).length;
 
   const summaryCards = [
     { label: "Total Products", value: products.length, icon: "mdi:package-variant", color: "#6366f1" },
-    { label: "Active", value: products.filter((p) => p.isActive).length, icon: "mdi:check-circle-outline", color: "#10b981" },
-    { label: "Inactive", value: products.filter((p) => !p.isActive).length, icon: "mdi:minus-circle-outline", color: "#f59e0b" },
+    { label: "Approved", value: countOf("approved"), icon: "mdi:check-circle-outline", color: "#10b981" },
+    { label: "Pending Approval", value: countOf("pending"), icon: "mdi:clock-outline", color: "#f59e0b" },
+    { label: "Rejected", value: countOf("rejected"), icon: "mdi:close-circle-outline", color: "#ef4444" },
   ];
 
   const statusOptions = [
     { label: "All Statuses", value: "" },
     { label: "Active", value: "true" },
     { label: "Inactive", value: "false" },
+  ];
+
+  const approvalOptions = [
+    { label: "All Approvals", value: "" },
+    { label: "Pending", value: "pending" },
+    { label: "Approved", value: "approved" },
+    { label: "Rejected", value: "rejected" },
   ];
 
   const columns = [
@@ -204,12 +215,26 @@ export default function RefurbishedProductsPage() {
       },
     },
     {
+      key: "approval",
+      header: "Approval",
+      cell: (row) => (
+        <div className="max-w-[180px]">
+          <ApprovalBadge product={row} />
+          {approvalOf(row) === "rejected" && row.adminRejectionReason && (
+            <p className="text-[11px] text-red-600 mt-1 line-clamp-2" title={row.adminRejectionReason}>{row.adminRejectionReason}</p>
+          )}
+        </div>
+      ),
+    },
+    {
       key: "isActive",
       header: "Active",
       cell: (row) => (
         <button
           onClick={() => handleToggleStatus(row)}
-          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-all duration-300 ${row.isActive ? "bg-green-500" : "bg-gray-300"}`}
+          disabled={!row.isActive && approvalOf(row) !== "approved"}
+          title={!row.isActive && approvalOf(row) !== "approved" ? "Needs admin approval first" : row.isActive ? "Switch off" : "Switch on"}
+          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-all duration-300 disabled:opacity-40 disabled:cursor-not-allowed ${row.isActive ? "bg-green-500" : "bg-gray-300"}`}
         >
           <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-md transition-all duration-300 ${row.isActive ? "translate-x-6" : "translate-x-1"}`} />
         </button>
@@ -256,6 +281,9 @@ export default function RefurbishedProductsPage() {
         <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
           <div className="flex-1 w-full">
             <SearchInput value={search} onChange={(v) => setSearch(v)} placeholder="Search by brand, model, category..." />
+          </div>
+          <div className="w-full sm:w-48">
+            <CustomDropdown icon="mdi:shield-check-outline" placeholder="Approval" options={approvalOptions} value={approvalFilter} onChange={(v) => setApprovalFilter(v)} />
           </div>
           <div className="w-full sm:w-48">
             <CustomDropdown icon="mdi:filter-outline" placeholder="Status" options={statusOptions} value={statusFilter} onChange={(v) => setStatusFilter(v)} />

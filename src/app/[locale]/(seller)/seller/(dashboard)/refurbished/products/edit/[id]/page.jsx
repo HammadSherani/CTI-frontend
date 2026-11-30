@@ -7,6 +7,7 @@ import axiosInstance from "@/config/axiosInstance";
 import ProductForm from "@/components/partials/admin/ecom/productForm";
 import { toast } from "react-toastify";
 import { errorText } from "@/helper/errorText";
+import { ApprovalNotice } from "@/components/seller/ApprovalStatus";
 
 export default function EditProductPage() {
   const { id } = useParams();
@@ -35,5 +36,10 @@ export default function EditProductPage() {
 
   if (!initialData) return null;
 
-  return <ProductForm mode="edit" initialData={initialData} adminMode={false} type="refurbished" />;
+  return (
+    <>
+      <ApprovalNotice product={initialData} className="mx-4 sm:mx-6 lg:mx-8 mt-4" />
+      <ProductForm mode="edit" initialData={initialData} adminMode={false} type="refurbished" />
+    </>
+  );
 }

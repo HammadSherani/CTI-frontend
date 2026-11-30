@@ -19,6 +19,7 @@ import React, { useState, useMemo } from "react";
 import { Icon } from "@iconify/react";
 import { formatCurrency } from '@/helper/currencyFormatter';
 import { toast } from "react-toastify";
+import MainPhotos from "./MainPhotos";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_PHOTOS = 5;
@@ -284,7 +285,7 @@ function SpecsEditor({ specs = [], onChange }) {
 /* ══════════════════════════════════════════════════════════
    PANEL A — Base / Default Variant Details (Always Visible)
    ══════════════════════════════════════════════════════════ */
-function DefaultVariantPanel({ row, updateRow, errors, product }) {
+function DefaultVariantPanel({ row, updateRow, errors, product, mainPhotos, dropImages }) {
   const priceErr = errors[`${row.key}_price`];
   const productImages = product?.images || [];
 
@@ -340,7 +341,7 @@ function DefaultVariantPanel({ row, updateRow, errors, product }) {
           <label className="block text-xs font-bold text-gray-600 mb-1.5">Discount %</label>
           <div className="relative">
             <input
-              type="number" min="0" max="99"
+              type="number" min="0" max="90"
               value={row.discountPercentage}
               onChange={(e) => updateRow(row.key, "discountPercentage", e.target.value)}
               placeholder="0"
@@ -357,18 +358,27 @@ function DefaultVariantPanel({ row, updateRow, errors, product }) {
         </div>
       </div>
 
-      {/* Main photos, changed in the product form only */}
-      <div>
-        <p className="text-xs font-bold text-gray-600 mb-2">Main product photos</p>
+      {/* The product's own photos, saved with their own button */}
+      {mainPhotos ? (
+        <MainPhotos
+          product={product}
+          saveUrl={mainPhotos.saveUrl}
+          token={mainPhotos.token}
+          needsApproval={mainPhotos.needsApproval}
+          onDirtyChange={mainPhotos.onDirtyChange}
+          onSaved={(images, removed) => {
+            // a removed photo must not come back with the next variant save
+            dropImages?.(removed);
+            mainPhotos.onSaved(images);
+          }}
+        />
+      ) : (
         <div className="flex flex-wrap gap-2.5">
           {productImages.map((image) => (
             <img key={image.url} src={image.url} alt="" className="w-16 h-16 rounded-xl object-cover border border-gray-200" />
           ))}
         </div>
-        <p className="text-[11px] text-gray-400 mt-1.5">
-          {productImages.length ? "To change these, edit the product." : "This product has no main photo yet. Add one in Edit Product."}
-        </p>
-      </div>
+      )}
     </div>
   );
 }
@@ -724,7 +734,7 @@ function BulkFillBar({ onBulkFill }) {
           placeholder="Disc %"
           type="number"
           min="0"
-          max="99"
+          max="90"
           className="h-9 flex-1 px-3 text-xs font-bold rounded-xl border border-primary-200/70 focus:outline-none focus:border-primary-400 bg-white"
         />
         <button
@@ -916,7 +926,7 @@ function VariantCardItem({
           <input
             type="number"
             min="0"
-            max="99"
+            max="90"
             value={row.discountPercentage}
             onChange={(e) => updateRow(row.key, "discountPercentage", e.target.value)}
             className="w-full h-8 px-2 text-xs rounded-lg border border-gray-200 font-bold focus:outline-none focus:ring-1 focus:border-primary-400"
@@ -1113,7 +1123,7 @@ function VariantTable({
                     <input
                       type="number"
                       min="0"
-                      max="99"
+                      max="90"
                       value={row.discountPercentage}
                       onChange={(e) => updateRow(row.key, "discountPercentage", e.target.value)}
                       className="w-16 h-8 px-2 border border-gray-200 rounded-lg text-xs font-bold focus:outline-none focus:ring-1 focus:border-primary-450"
@@ -1337,6 +1347,8 @@ export default function VariantBuilder({
   removeRow,
   errors = {},
   product,
+  mainPhotos,
+  dropImages,
 }) {
   const [viewMode, setViewMode] = useState("card");
 
@@ -1364,7 +1376,7 @@ export default function VariantBuilder({
 
       {/* STEP 1: BASE FALLBACK DETAILS */}
       <div className={activeStep === 1 ? "ring-2 ring-emerald-500/20 rounded-2xl" : ""}>
-        <DefaultVariantPanel row={defaultRow} updateRow={updateRow} errors={errors} product={product} />
+        <DefaultVariantPanel row={defaultRow} updateRow={updateRow} errors={errors} product={product} mainPhotos={mainPhotos} dropImages={dropImages} />
       </div>
 
       {/* STEP 2: ENABLE OPTIONS & ATTRIBUTE SELECTION */}

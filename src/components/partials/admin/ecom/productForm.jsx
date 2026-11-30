@@ -319,7 +319,7 @@ export default function ProductForm({ mode = "create", initialData = null, admin
 
   /* ── Upload rules (mirrors the backend) ── */
   const videoRules = getVideoRules(type);
-  const maxDiscount = type === "refurbished" ? 99 : 90;
+  const maxDiscount = 90; // the variants' own limit, for every product type
 
   /* Newly picked files, looked up by their preview URL, so removing a preview
      always removes exactly that file from the upload. */

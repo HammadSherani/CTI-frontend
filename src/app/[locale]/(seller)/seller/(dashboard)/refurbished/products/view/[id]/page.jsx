@@ -8,6 +8,7 @@ import axiosInstance from "@/config/axiosInstance";
 import { toast } from "react-toastify";
 import { useSelector } from "react-redux";
 import { errorText } from "@/helper/errorText";
+import { ApprovalNotice } from "@/components/seller/ApprovalStatus";
 
 export default function AdminViewRefurbishedProductPage() {
   const { id } = useParams();
@@ -65,6 +66,8 @@ export default function AdminViewRefurbishedProductPage() {
           <h1 className="text-xl font-bold text-gray-900">{product.title}</h1>
         </div>
       </div>
+
+      <ApprovalNotice product={product} className="mb-5" />
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div className="xl:col-span-2 space-y-5">

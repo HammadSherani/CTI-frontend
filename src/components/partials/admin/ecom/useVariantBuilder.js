@@ -144,7 +144,7 @@ export function useVariantBuilder(initialVariants = [], product = null) {
       seed[key] = {
         _id:                v._id,
         price:              String(v.price || ""),
-        stock:              String(v.stock || ""),
+        stock:              String(v.stock ?? ""),
         discountPercentage: String(v.discountPercentage || ""),
         sku:                v.sku || "",
         existingImages:     v.images || [],
@@ -290,12 +290,24 @@ export function useVariantBuilder(initialVariants = [], product = null) {
         stock:              Number(r.stock || 0),
         discountPercentage: Number(r.discountPercentage || 0),
         sku:                r.sku?.trim() || undefined,
-        images:             r.existingImages || [],
+        // a variant without options carries the product's own photos
+        images:             r.combo.length
+          ? r.existingImages || []
+          : (product?.images || []).map(({ url, publicId }) => ({ url, publicId })),
         isDefault:          r.key === "default" || idx === 0,
         specs:              r.specs || [],  // include dynamic specs
       })),
-    [rows]
+    [rows, product]
   );
+
+  /** Forgets saved photos that were deleted from the product */
+  const dropImages = useCallback((urls) => {
+    if (!urls.length) return;
+    setRowData((prev) => Object.fromEntries(Object.entries(prev).map(([key, data]) => [
+      key,
+      { ...data, existingImages: (data.existingImages || []).filter((image) => !urls.includes(image.url)) },
+    ])));
+  }, []);
 
   /* ──────────────────────────────────────────────────
      MUTATORS
@@ -503,6 +515,7 @@ export function useVariantBuilder(initialVariants = [], product = null) {
     addRowImages,
     addColorImages,
     removeColorImage,
+    dropImages,
     updateRowAttribute,
     removeRowAttribute,
     bulkFill,
