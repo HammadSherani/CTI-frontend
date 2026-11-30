@@ -45,7 +45,7 @@ export default function SellVariantsPage() {
       })
       .catch(err => {
         console.error(err);
-        toast.error("Failed to load device configuration.");
+        toast.error(err.response?.data?.message || "Failed to load device configuration.");
         router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}`);
       })
       .finally(() => {

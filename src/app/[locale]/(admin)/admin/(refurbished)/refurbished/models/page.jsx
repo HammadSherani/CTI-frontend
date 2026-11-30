@@ -54,6 +54,7 @@ function ModelModal({ mode, initial, brandsList, categoriesList, onClose, onSucc
   // Filter brands by selected category — categories is array of ObjectIds, compare as strings
   const filteredBrands = form.categoryId
     ? brandsList.filter(b =>
+      (b.isActive !== false || b._id === form.brandId) &&
       Array.isArray(b.categories) &&
       b.categories.some(catId => catId?.toString() === form.categoryId || catId?._id?.toString() === form.categoryId)
     )
@@ -146,7 +147,8 @@ function ModelModal({ mode, initial, brandsList, categoriesList, onClose, onSucc
               className={`w-full h-12 px-4 rounded-2xl border focus:outline-none focus:border-primary-500 bg-white ${errors.categoryId ? "border-red-400" : "border-gray-200"}`}
             >
               <option value="">Choose Category</option>
-              {categoriesList.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
+              {categoriesList.filter(c => c.isActive !== false || c._id === form.categoryId)
+                .map(c => <option key={c._id} value={c._id}>{c.name}{c.isActive === false ? " (inactive)" : ""}</option>)}
             </select>
             {errors.categoryId && <p className="text-red-500 text-sm mt-1">{errors.categoryId}</p>}
           </div>
@@ -168,7 +170,7 @@ function ModelModal({ mode, initial, brandsList, categoriesList, onClose, onSucc
               >
                 <option value="">Choose Brand</option>
                 {filteredBrands.length > 0
-                  ? filteredBrands.map(b => <option key={b._id} value={b._id}>{b.name}</option>)
+                  ? filteredBrands.map(b => <option key={b._id} value={b._id}>{b.name}{b.isActive === false ? " (inactive)" : ""}</option>)
                   : <option disabled value="">No brands for this category</option>
                 }
               </select>
@@ -307,8 +309,8 @@ export default function RefurbishedModelsPage() {
 
       const [modelsRes, brandsRes, categoriesRes] = await Promise.all([
         axiosInstance.get(`/admin/refurbish/models?${params}`, { headers: { Authorization: `Bearer ${token}` } }),
-        axiosInstance.get("/admin/refurbish/brands?isActive=true", { headers: { Authorization: `Bearer ${token}` } }),
-        axiosInstance.get("/admin/refurbish/categories?isActive=true", { headers: { Authorization: `Bearer ${token}` } })
+        axiosInstance.get("/admin/refurbish/brands", { headers: { Authorization: `Bearer ${token}` } }),
+        axiosInstance.get("/admin/refurbish/categories", { headers: { Authorization: `Bearer ${token}` } })
       ]);
       setModels(modelsRes.data?.data || []);
       setBrands(brandsRes.data?.data || []);

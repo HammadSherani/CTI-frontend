@@ -122,8 +122,9 @@ function BrandModal({ mode, initial, categoriesList, onClose, onSuccess }) {
               className={`w-full h-12 px-4 rounded-2xl border focus:outline-none focus:border-primary-500 bg-white ${errors.categoryId ? "border-red-400" : "border-gray-200"}`}
             >
               <option value="">Choose Category</option>
-              {categoriesList.map((cat) => (
-                <option key={cat._id} value={cat._id}>{cat.name}</option>
+              {/* switched-off categories are offered only if the brand is already in one */}
+              {categoriesList.filter((cat) => cat.isActive !== false || cat._id === form.categoryId).map((cat) => (
+                <option key={cat._id} value={cat._id}>{cat.name}{cat.isActive === false ? " (inactive)" : ""}</option>
               ))}
             </select>
             {errors.categoryId && <p className="text-red-500 text-sm mt-1">{errors.categoryId}</p>}
@@ -254,7 +255,7 @@ export default function RefurbishedBrandsPage() {
 
       const [brandsRes, categoriesRes] = await Promise.all([
         axiosInstance.get(`/admin/refurbish/brands?${params}`, { headers: { Authorization: `Bearer ${token}` } }),
-        axiosInstance.get("/admin/refurbish/categories?isActive=true", { headers: { Authorization: `Bearer ${token}` } })
+        axiosInstance.get("/admin/refurbish/categories", { headers: { Authorization: `Bearer ${token}` } })
       ]);
       setBrands(brandsRes.data?.data || []);
       setCategories(categoriesRes.data?.data || []);
