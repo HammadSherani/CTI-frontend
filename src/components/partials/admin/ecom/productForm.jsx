@@ -13,6 +13,7 @@ import { useRouter } from "@/i18n/navigation";
 import RichTextEditor from "./RichTextEditor";
 import { IMAGE_RULES, LIMITS, getVideoRules, htmlToText, moveItem, pickFiles, readApiError } from "./productFormRules";
 import { ImageUploader, VideoUploader, isFileDrag } from "./ProductMediaUploader";
+import { errorText } from "@/helper/errorText";
 
 
 /* ══════════════════════════════════════════════════════════
@@ -363,7 +364,7 @@ export default function ProductForm({ mode = "create", initialData = null, admin
     axiosInstance
       .get(url, { headers: { Authorization: `Bearer ${token}` } })
       .then(({ data }) => setCategories(data.data || []))
-      .catch(() => toast.error("Failed to load categories"));
+      .catch((err) => toast.error(errorText(err, "Failed to load categories")));
   }, [token, adminMode, type]);
 
   /* Load Subcategories */
@@ -388,7 +389,7 @@ export default function ProductForm({ mode = "create", initialData = null, admin
         if (cancelled) return;
         setSubCategories(data.data || []);
       })
-      .catch(() => !cancelled && toast.error("Failed to load subcategories"));
+      .catch((err) => !cancelled && toast.error(errorText(err, "Failed to load subcategories")));
     return () => { cancelled = true; };
   }, [watchCategory, token, adminMode, type]);
 
@@ -413,7 +414,7 @@ export default function ProductForm({ mode = "create", initialData = null, admin
           }
         }
       })
-      .catch(() => toast.error("Failed to load brands"));
+      .catch((err) => toast.error(errorText(err, "Failed to load brands")));
   }, [token, mode, initialData, setValue, adminMode]);
   /* Handle Edit Mode - Pre-fill everything including Brand */
 
@@ -460,7 +461,7 @@ export default function ProductForm({ mode = "create", initialData = null, admin
     axiosInstance
       .get(url, { headers: { Authorization: `Bearer ${token}` } })
       .then(({ data }) => setBrands(data.data || []))
-      .catch(() => toast.error("Failed to load brands"));
+      .catch((err) => toast.error(errorText(err, "Failed to load brands")));
   }, [adminMode, token, type]);
 
   /* ── Refurbished mode: load brands based on category ── */
@@ -486,7 +487,7 @@ export default function ProductForm({ mode = "create", initialData = null, admin
           }
         }
       })
-      .catch(() => toast.error("Failed to load brands"));
+      .catch((err) => toast.error(errorText(err, "Failed to load brands")));
   }, [type, watchCategory, token, mode, initialData, setValue]);
 
   /* ── Admin mode: load sellers for seller dropdown ── */
@@ -495,7 +496,7 @@ export default function ProductForm({ mode = "create", initialData = null, admin
     axiosInstance
       .get("/admin/e-commerce/seller?limit=100", { headers: { Authorization: `Bearer ${token}` } })
       .then(({ data }) => setSellers(data.data || []))
-      .catch(() => toast.error("Failed to load sellers"));
+      .catch((err) => toast.error(errorText(err, "Failed to load sellers")));
   }, [adminMode, token]);
 
   /* ── Image & video helpers ── */

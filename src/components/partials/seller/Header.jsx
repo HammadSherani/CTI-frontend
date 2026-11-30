@@ -59,6 +59,11 @@ const primaryNavLinks = [
     icon: "solar:volume-loud-bold-duotone",
   },
   {
+    name: "Coupons",
+    path: "/seller/coupons",
+    icon: "solar:ticket-sale-bold-duotone",
+  },
+  {
     name: "Reports",
     path: "/seller/reports",
     icon: "solar:document-text-bold-duotone",

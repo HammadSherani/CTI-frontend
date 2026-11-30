@@ -8,6 +8,7 @@ import KycField, { FieldError, FieldLabel } from "./KycField";
 import PhoneInput from "../../common/PhoneInput";
 import { SELLER_LIMITS, TR_PLACEHOLDERS, digitsOnly, nameInput } from "@/helper/sellerProfileRules";
 import { findTurkey } from "@/helper/turkey";
+import { errorText } from "@/helper/errorText";
 
 export default function PersonalInformation({ control, errors, user, watch, setValue }) {
   const [countries, setCountries] = useState([]);
@@ -49,7 +50,7 @@ export default function PersonalInformation({ control, errors, user, watch, setV
     axiosInstance
       .get(`/public/states/country/${selectedCountry}`)
       .then((res) => !stale && setStateList({ of: selectedCountry, items: res.data?.data || [] }))
-      .catch(() => !stale && toast.error("Failed to load states."))
+      .catch((err) => !stale && toast.error(errorText(err, "Failed to load states.")))
       .finally(() => !stale && setLoadingStates(false));
     return () => { stale = true; };
   }, [selectedCountry]);
@@ -62,7 +63,7 @@ export default function PersonalInformation({ control, errors, user, watch, setV
     axiosInstance
       .get(`/public/cities/state/${selectedState}`)
       .then((res) => !stale && setCityList({ of: selectedState, items: res.data?.data || [] }))
-      .catch(() => !stale && toast.error("Failed to load cities."))
+      .catch((err) => !stale && toast.error(errorText(err, "Failed to load cities.")))
       .finally(() => !stale && setLoadingCities(false));
     return () => { stale = true; };
   }, [selectedState]);
@@ -87,7 +88,7 @@ export default function PersonalInformation({ control, errors, user, watch, setV
       setCountries(res.data?.data || []);
     } catch (error) {
       console.error("Error fetching countries:", error);
-      toast.error("Failed to load countries. Please refresh.");
+      toast.error(errorText(error, "Failed to load countries. Please refresh."));
       setCountries([]);
     } finally {
       setLoadingCountries(false);

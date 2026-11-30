@@ -14,6 +14,7 @@ import ShippingOperations from "@/components/partials/seller/ShippingOperations"
 import BankDetails from "@/components/partials/seller/BankDetails";
 import { useParams, useSearchParams } from "next/navigation";
 import { kycResolver, kycStepOf, mergeKycData, sellerToKycForm } from "@/helper/sellerProfileRules";
+import { errorText } from "@/helper/errorText";
 
 // ─── Draft storage (kept per seller, for this browser tab) ──
 const KEY = "sellerKycForm_";
@@ -116,7 +117,7 @@ export default function SellerKycForm() {
       setFormData(merged);
     } catch (error) {
       // 404 = nothing saved yet (first submission)
-      if (error?.response?.status !== 404) toast.error("Could not load your saved details. Please refresh the page.");
+      if (error?.response?.status !== 404) toast.error(errorText(error, "Could not load your saved details. Please refresh the page."));
     } finally {
       setSellerLoading(false);
     }
@@ -241,7 +242,7 @@ export default function SellerKycForm() {
         setServerProblems(problems);
         toast.error(problems[0]?.message || "Please correct the highlighted details");
       } else if (err.response?.status === 413) {
-        toast.error("Files too large. Reduce size and retry.");
+        toast.error(errorText(err, "Files too large. Reduce size and retry."));
       } else {
         toast.error(err.response?.data?.message || "Submission failed. Please try again.");
       }

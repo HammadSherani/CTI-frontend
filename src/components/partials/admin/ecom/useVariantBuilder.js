@@ -218,13 +218,21 @@ export function useVariantBuilder(initialVariants = [], product = null, { shareC
   ────────────────────────────────────────────────── */
   const validate = useCallback(() => {
     const errors = {};
+    const skus = new Map();
     rows.forEach((r, idx) => {
-      if (r.price !== "" && r.price !== undefined && Number(r.price) < 0)
-        errors[`${r.key}_price`] = `Row ${idx + 1}: price cannot be negative`;
-      if (r.stock === "" || Number(r.stock) < 0)
-        errors[`${r.key}_stock`] = `Row ${idx + 1}: stock invalid`;
-      if (r.discountPercentage && (Number(r.discountPercentage) < 0 || Number(r.discountPercentage) >= 100))
-        errors[`${r.key}_discount`] = `Row ${idx + 1}: discount must be 0-99`;
+      const row = rows.length > 1 ? `${r.label || `Variant ${idx + 1}`}: ` : "";
+      const stock = Number(r.stock);
+      const discount = Number(r.discountPercentage || 0);
+      if (r.price !== "" && r.price !== undefined && !(Number(r.price) >= 0))
+        errors[`${r.key}_price`] = `${row}price must be a number of 0 or more`;
+      if (r.stock === "" || !Number.isInteger(stock) || stock < 0)
+        errors[`${r.key}_stock`] = `${row}enter the stock as a whole number of 0 or more`;
+      if (!(discount >= 0 && discount <= 90))
+        errors[`${r.key}_discount`] = `${row}discount must be between 0 and 90%`;
+      const sku = String(r.sku || "").trim().toUpperCase();
+      if (sku.length > 60) errors[`${r.key}_sku`] = `${row}SKU cannot be longer than 60 characters`;
+      else if (sku && skus.has(sku)) errors[`${r.key}_sku`] = `${row}SKU "${sku}" is used twice`;
+      else if (sku) skus.set(sku, idx);
     });
     return errors;
   }, [rows]);

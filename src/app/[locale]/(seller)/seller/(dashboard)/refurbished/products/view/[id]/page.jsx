@@ -7,6 +7,7 @@ import { Icon } from "@iconify/react";
 import axiosInstance from "@/config/axiosInstance";
 import { toast } from "react-toastify";
 import { useSelector } from "react-redux";
+import { errorText } from "@/helper/errorText";
 
 export default function AdminViewRefurbishedProductPage() {
   const { id } = useParams();
@@ -23,8 +24,8 @@ export default function AdminViewRefurbishedProductPage() {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then(({ data }) => setProduct(data.data))
-      .catch(() => {
-        toast.error("Failed to load product");
+      .catch((err) => {
+        toast.error(errorText(err, "Failed to load product"));
         router.push("/seller/refurbished/products");
       })
       .finally(() => setLoading(false));

@@ -12,6 +12,7 @@ import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import Button from "@/components/partials/admin/ecom/myButton";
 import { useRouter } from '@/i18n/navigation';
+import { errorText } from "@/helper/errorText";
 
 /* ─── Confirm Dialog ─────────────────────────────────────── */
 function ConfirmDialog({ message, onConfirm, onCancel }) {
@@ -59,8 +60,8 @@ export default function RefurbishedProductsPage() {
         headers: { Authorization: `Bearer ${token}` },
       });
       setProducts(data.data || []);
-    } catch {
-      toast.error("Failed to load products");
+    } catch (err) {
+      toast.error(errorText(err, "Failed to load products"));
     } finally {
       setLoading(false);
     }
@@ -76,9 +77,9 @@ export default function RefurbishedProductsPage() {
         headers: { Authorization: `Bearer ${token}` },
       });
       toast.success(`Product ${!old ? "activated" : "deactivated"}`);
-    } catch {
+    } catch (err) {
       setProducts((p) => p.map((x) => x._id === product._id ? { ...x, isActive: old } : x));
-      toast.error("Failed to toggle status");
+      toast.error(errorText(err, "Failed to toggle status"));
     }
   };
 
@@ -89,8 +90,8 @@ export default function RefurbishedProductsPage() {
       });
       toast.success("Product deleted");
       fetchProducts();
-    } catch {
-      toast.error("Delete failed");
+    } catch (err) {
+      toast.error(errorText(err, "Delete failed"));
     } finally {
       setConfirm(null);
     }

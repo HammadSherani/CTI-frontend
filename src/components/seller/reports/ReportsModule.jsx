@@ -8,6 +8,7 @@ import { toast } from 'react-toastify';
 import ReportSummaryCards from './ReportSummaryCards';
 import TransactionHistoryTable from './TransactionHistoryTable';
 import RequestStatementModal from './RequestStatementModal';
+import { errorText } from "@/helper/errorText";
 
 const filterOptions = [
     { label: "Today", value: "today" },
@@ -76,7 +77,7 @@ export default function ReportsModule() {
             }
         } catch (error) {
             console.error('Error fetching reports:', error);
-            toast.error('An error occurred while fetching reports');
+            toast.error(errorText(error, 'An error occurred while fetching reports'));
         } finally {
             setLoading(false);
         }

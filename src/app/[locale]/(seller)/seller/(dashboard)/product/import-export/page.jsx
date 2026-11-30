@@ -7,6 +7,7 @@ import axiosInstance from "@/config/axiosInstance";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import moment from "moment";
+import { errorText } from "@/helper/errorText";
 
 /* ══════════════════════════════════════════
    CONSTANTS
@@ -249,7 +250,7 @@ export default function ImportExportPage() {
         setHistory(data.data || []);
         setHistPagination(data.pagination || null);
       })
-      .catch(() => toast.error("Failed to load import history"))
+      .catch((err) => toast.error(errorText(err, "Failed to load import history")))
       .finally(() => setHistoryLoading(false));
   }, [activeTab, token, histPage]);
 
@@ -268,8 +269,8 @@ export default function ImportExportPage() {
       a.click();
       URL.revokeObjectURL(url);
       toast.success("CSV exported successfully");
-    } catch {
-      toast.error("Export failed");
+    } catch (err) {
+      toast.error(errorText(err, "Export failed"));
     } finally {
       setExporting(false);
     }
@@ -289,8 +290,8 @@ export default function ImportExportPage() {
       a.click();
       URL.revokeObjectURL(url);
       toast.success("Sample CSV downloaded");
-    } catch {
-      toast.error("Failed to download sample CSV");
+    } catch (err) {
+      toast.error(errorText(err, "Failed to download sample CSV"));
     }
   };
 

@@ -6,6 +6,7 @@ import { useSelector } from "react-redux";
 import axiosInstance from "@/config/axiosInstance";
 import ProductForm from "@/components/partials/admin/ecom/productForm";
 import { toast } from "react-toastify";
+import { errorText } from "@/helper/errorText";
 
 export default function EditProductPage() {
   const { id } = useParams();
@@ -20,7 +21,7 @@ export default function EditProductPage() {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((res) => setInitialData(res.data.data))
-      .catch(() => toast.error("Failed to load product details"))
+      .catch((err) => toast.error(errorText(err, "Failed to load product details")))
       .finally(() => setLoading(false));
   }, [id, token]);
 

@@ -18,6 +18,7 @@ import {
   to24Hour,
   checkImageFile,
 } from "@/helper/sellerProfileRules";
+import { errorText } from "@/helper/errorText";
 
 const SOCIAL_LINKS = [
   { key: "facebook", label: "Facebook", icon: "ri:facebook-fill", color: "#1877F2", placeholder: "https://facebook.com/yourpage" },
@@ -179,7 +180,7 @@ export default function SellerProfilePage() {
     axiosInstance
       .get(`/public/states/country/${infoForm.country}`)
       .then((res) => !cancelled && setStateList({ of: infoForm.country, items: res.data?.data || [] }))
-      .catch(() => !cancelled && toast.error("Failed to load states"))
+      .catch((err) => !cancelled && toast.error(errorText(err, "Failed to load states")))
       .finally(() => !cancelled && setLoadingStates(false));
     return () => { cancelled = true; };
   }, [infoForm.country]);
@@ -192,7 +193,7 @@ export default function SellerProfilePage() {
     axiosInstance
       .get(`/public/cities/state/${infoForm.state}`)
       .then((res) => !cancelled && setCityList({ of: infoForm.state, items: res.data?.data || [] }))
-      .catch(() => !cancelled && toast.error("Failed to load cities"))
+      .catch((err) => !cancelled && toast.error(errorText(err, "Failed to load cities")))
       .finally(() => !cancelled && setLoadingCities(false));
     return () => { cancelled = true; };
   }, [infoForm.state]);

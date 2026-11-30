@@ -9,6 +9,7 @@ import { toast } from 'react-toastify';
 import moment from 'moment';
 import { formatCurrency as fmt } from '@/helper/currencyFormatter';
 import HoldReasons from '@/components/partials/seller/HoldReasons';
+import { errorText } from "@/helper/errorText";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -161,7 +162,7 @@ export default function SellerWalletPage() {
     try {
       const { data } = await axiosInstance.get('/seller/wallet', { headers });
       if (data.success) setOverview(data.data);
-    } catch { toast.error('Failed to load wallet'); }
+    } catch (err) { toast.error(errorText(err, 'Failed to load wallet')); }
     finally { setLoadingOv(false); }
   }, [token]);
 
@@ -174,7 +175,7 @@ export default function SellerWalletPage() {
         headers,
       });
       if (data.success) setTransactions(data.data || []);
-    } catch { toast.error('Failed to load transactions'); }
+    } catch (err) { toast.error(errorText(err, 'Failed to load transactions')); }
     finally { setLoadingTx(false); }
   }, [token]);
 
@@ -187,7 +188,7 @@ export default function SellerWalletPage() {
         setRequests(data.data);
         setRqTotal({ pages: data.pagination.totalPages, items: data.pagination.totalItems });
       }
-    } catch { toast.error('Failed to load withdrawal requests'); }
+    } catch (err) { toast.error(errorText(err, 'Failed to load withdrawal requests')); }
     finally { setLoadingRq(false); }
   }, [token, rqPage]);
 

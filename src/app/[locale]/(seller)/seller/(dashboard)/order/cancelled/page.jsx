@@ -10,6 +10,7 @@ import SummaryCards from "@/components/partials/admin/ecom/SummaryCards";
 import { formatCurrency } from "@/helper/currencyFormatter";
 import { useRouter } from "@/i18n/navigation";
 import moment from "moment";
+import { errorText } from "@/helper/errorText";
 
 const TABS = [
   { id: "", label: "All Cancellations", icon: "mdi:format-list-bulleted" },
@@ -69,8 +70,8 @@ export default function SellerCancelledOrdersPage() {
       setOrders(data.data || []);
       setPagination(data.pagination || null);
       setSummary(data.summary || { total: 0, user: 0, seller: 0, system: 0 });
-    } catch {
-      toast.error("Failed to load cancelled orders");
+    } catch (err) {
+      toast.error(errorText(err, "Failed to load cancelled orders"));
     } finally {
       setLoading(false);
     }
@@ -115,8 +116,8 @@ export default function SellerCancelledOrdersPage() {
       document.body.appendChild(link);
       link.click();
       link.parentNode.removeChild(link);
-    } catch {
-      toast.error("Failed to export CSV");
+    } catch (err) {
+      toast.error(errorText(err, "Failed to export CSV"));
     } finally {
       setExporting(false);
     }

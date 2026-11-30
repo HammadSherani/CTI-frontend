@@ -18,6 +18,9 @@
 import React, { useState, useMemo } from "react";
 import { Icon } from "@iconify/react";
 import { formatCurrency } from '@/helper/currencyFormatter';
+import { toast } from "react-toastify";
+
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 /* ══════════════════════════════════════════════════════════
    CONSTANTS & PRESETS
@@ -292,7 +295,12 @@ function DefaultVariantPanel({ row, updateRow, addRowImages, errors, product }) 
 
   const handleFiles = (files) => {
     const arr = Array.from(files);
-    if (totalImgs + arr.length > 5) { alert("Max 5 images per variant."); return; }
+    const wrong = arr.find((f) => !IMAGE_TYPES.includes(f.type) || f.size > 5 * 1024 * 1024);
+    if (wrong) {
+      toast.error(IMAGE_TYPES.includes(wrong.type) ? `"${wrong.name}" is larger than 5 MB` : `"${wrong.name}" is not a supported image. Use JPG, PNG or WEBP`);
+      return;
+    }
+    if (totalImgs + arr.length > 5) { toast.error("You can add at most 5 images per variant"); return; }
     addRowImages(row.key, arr);
   };
 
@@ -398,7 +406,7 @@ function DefaultVariantPanel({ row, updateRow, addRowImages, errors, product }) 
             <label className="w-16 h-16 flex flex-col items-center justify-center border-2 border-dashed border-gray-200 hover:border-primary-400 hover:bg-primary-50/20 rounded-xl cursor-pointer transition-all group">
               <Icon icon="mdi:camera-plus-outline" className="w-5 h-5 text-gray-300 group-hover:text-primary-400" />
               <span className="text-[9px] text-gray-400 mt-0.5">Add</span>
-              <input type="file" multiple accept="image/*" className="hidden" onChange={(e) => handleFiles(e.target.files)} />
+              <input type="file" multiple accept={IMAGE_TYPES.join(",")} className="hidden" onChange={(e) => handleFiles(e.target.files)} />
             </label>
           )}
         </div>
@@ -826,7 +834,12 @@ function VariantCardItem({
 
   const handleFiles = (files) => {
     const arr = Array.from(files);
-    if (totalImgs + arr.length > 5) { alert("Max 5 images per variant."); return; }
+    const wrong = arr.find((f) => !IMAGE_TYPES.includes(f.type) || f.size > 5 * 1024 * 1024);
+    if (wrong) {
+      toast.error(IMAGE_TYPES.includes(wrong.type) ? `"${wrong.name}" is larger than 5 MB` : `"${wrong.name}" is not a supported image. Use JPG, PNG or WEBP`);
+      return;
+    }
+    if (totalImgs + arr.length > 5) { toast.error("You can add at most 5 images per variant"); return; }
     addRowImages(row.key, arr);
   };
 
@@ -905,7 +918,7 @@ function VariantCardItem({
               <input
                 type="file"
                 multiple
-                accept="image/*"
+                accept={IMAGE_TYPES.join(",")}
                 className="hidden"
                 onChange={(e) => handleFiles(e.target.files)}
               />
@@ -1070,7 +1083,7 @@ function VariantTable({
                           <input
                             type="file"
                             multiple
-                            accept="image/*"
+                            accept={IMAGE_TYPES.join(",")}
                             className="hidden"
                             onChange={(e) => {
                               const files = Array.from(e.target.files);

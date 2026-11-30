@@ -17,6 +17,7 @@ import InvoiceGenerator from '@/components/website/InvoiceGenerator';
 import PhoneInput from '@/components/common/PhoneInput';
 import { nationalDigits } from '@/helper/phone';
 import { formatCurrency } from '@/helper/currencyFormatter';
+import CheckoutCoupon from '@/components/coupons/CheckoutCoupon';
 
 // Delivery and courier labels work in Turkey only; the form keeps the 10 digit national number
 const toTurkishMobile = (value) => {
@@ -109,9 +110,13 @@ export default function CheckoutPage() {
   const allCartItems = isRefurbished ? refurbishedCartItems : standardCartItems;
   // Only this seller's items go into this checkout — the rest stay in the
   // cart for a separate checkout.
-  const cartItems = (!isRefurbished && sellerId)
-    ? allCartItems.filter(item => resolveId(item.productId?.sellerId) === sellerId)
-    : allCartItems;
+  // the same list until the cart changes, so the summary is not rebuilt on every render
+  const cartItems = useMemo(
+    () => ((!isRefurbished && sellerId)
+      ? allCartItems.filter(item => resolveId(item.productId?.sellerId) === sellerId)
+      : allCartItems),
+    [allCartItems, sellerId, isRefurbished]
+  );
   const cartId = isRefurbished ? refurbishedCartId : standardCartId;
 
   // Anything NOT covered by this checkout — other sellers in the same cart,
@@ -136,6 +141,7 @@ export default function CheckoutPage() {
   const [subTotal, setSubTotal] = useState(0);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(null);
+  const [coupon, setCoupon] = useState(null); // { code, discount, total, percent }
 
   const [paymentMethod, setPaymentMethod] = useState();
 
@@ -284,7 +290,7 @@ export default function CheckoutPage() {
   }, [isBuyNow, slug, queryVariantId, queryQuantity, cartItems, auth, router, isRefurbished]);
 
   // ── Customer pays no shipping ─────────────────────────────────────────────────
-  const TOTAL = subTotal;
+  const TOTAL = coupon ? coupon.total : subTotal;
 
   // ── Form Handlers ─────────────────────────────────────────────────────────────
   const handleForm = (e) => {
@@ -376,6 +382,7 @@ export default function CheckoutPage() {
           postalCode: form.postalCode || null,
         },
         paymentMethod: paymentMethod,
+        ...(coupon ? { couponCode: coupon.code } : {}),
       };
 
       if (paymentMethod === 'card') {
@@ -810,6 +817,14 @@ export default function CheckoutPage() {
               ))}
             </div>
 
+            <CheckoutCoupon
+              shop={isRefurbished ? 'refurbished' : 'ecommerce'}
+              items={items}
+              token={token}
+              applied={coupon}
+              onChange={setCoupon}
+            />
+
             {/* Pricing rows */}
             <div className="space-y-3 mb-5 border-t pt-4">
               <div className="flex justify-between items-center text-sm">
@@ -820,6 +835,12 @@ export default function CheckoutPage() {
                 <span className="text-gray-500">Sub total</span>
                 <span className="font-semibold text-gray-700">{formatCurrency(subTotal)}</span>
               </div>
+              {coupon && (
+                <div className="flex justify-between items-center text-sm text-emerald-600">
+                  <span>Coupon {coupon.code}</span>
+                  <span className="font-semibold">-{formatCurrency(coupon.discount)}</span>
+                </div>
+              )}
               {/* Shipping info note */}
               <div className="flex justify-between items-center text-sm">
                 <span className="text-gray-500 flex items-center gap-1.5">

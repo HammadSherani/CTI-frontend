@@ -11,6 +11,7 @@ import SummaryCards from "@/components/partials/admin/ecom/SummaryCards";
 import moment from "moment";
 import Image from "next/image";
 import { formatCurrency } from "@/helper/currencyFormatter";
+import { errorText } from "@/helper/errorText";
 
 const TABS = [
   { id: "",          label: "All Returns",      icon: "mdi:package-variant-closed-remove" },
@@ -298,8 +299,8 @@ export default function SellerReturnsPage() {
       setReturns(data.data || []);
       setPagination(data.pagination || null);
       setSummary(data.summary || { total: 0, requested: 0, shipped: 0, approved: 0, rejected: 0 });
-    } catch {
-      toast.error("Failed to load returns");
+    } catch (err) {
+      toast.error(errorText(err, "Failed to load returns"));
     } finally {
       setLoading(false);
     }

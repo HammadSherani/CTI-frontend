@@ -324,7 +324,7 @@ const EntryModal = ({ isOpen, type, onClose, onSave, entry }) => {
                 if (formState.title && formState[institutionField] && formState.startYear) {
                   onSave(formState);
                 } else {
-                  alert('Please fill in all required fields');
+                  toast.error('Please fill in all required fields (title, institution and start year)');
                 }
               }}
               className="flex-1 px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 font-medium transition"

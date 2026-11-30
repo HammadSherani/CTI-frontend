@@ -24,7 +24,7 @@ function VariantManager({ product, initialVariants }) {
     const errs = vb.validate();
     if (Object.keys(errs).length) {
       setVariantErrors(errs);
-      toast.error("Please fix the highlighted fields before saving.");
+      toast.error(Object.values(errs)[0]);
       return;
     }
     setVariantErrors({});

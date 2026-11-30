@@ -9,6 +9,7 @@ import axiosInstance from '@/config/axiosInstance';
 import { toast } from 'react-toastify';
 import moment from 'moment';
 import Image from 'next/image';
+import { errorText } from "@/helper/errorText";
 
 const fmtDate = (d) => d ? moment(d).format('DD MMM YYYY') : '—';
 const fmtDateTime = (d) => d ? moment(d).format('DD MMM YYYY, hh:mm A') : '—';
@@ -43,7 +44,7 @@ export default function SellerCampaignDetailsPage() {
           setCampaign(data.data);
         }
       } catch (err) {
-        toast.error('Failed to load campaign details');
+        toast.error(errorText(err, 'Failed to load campaign details'));
       } finally {
         setLoading(false);
       }

@@ -14,6 +14,8 @@ import { useSelector } from "react-redux";
 import Image from "next/image";
 import moment from "moment";
 import OrderInvoiceCard from "@/components/partials/seller/OrderInvoiceCard";
+import CouponDiscountRow from "@/components/coupons/CouponDiscountRow";
+import { itemsBeforeCoupon } from "@/helper/coupon";
 
 const STATUS_CONFIG = {
   pending:    { label: "Pending",    bg: "bg-blue-100",   text: "text-blue-700",   icon: "mdi:clock-outline" },
@@ -647,8 +649,9 @@ export default function AdminRefurbishedOrderDetailPage() {
             <div className="space-y-3">
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Subtotal</span>
-                <span className="font-semibold text-gray-800">{formatCurrency(order.subTotal)}</span>
+                <span className="font-semibold text-gray-800">{formatCurrency(itemsBeforeCoupon(order))}</span>
               </div>
+              <CouponDiscountRow order={order} />
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500 flex items-center gap-1.5">
                   <Icon icon="mdi:truck-outline" className="w-4 h-4" />Shipping

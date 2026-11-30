@@ -7,6 +7,7 @@ import axiosInstance from '@/config/axiosInstance';
 import { toast } from 'react-toastify';
 import { downloadInvoice, pdfProblem } from '@/helper/invoiceFile';
 import PdfModal, { PdfFrame } from '@/components/partials/InvoicePdf';
+import { errorText } from "@/helper/errorText";
 
 const fmtDate = (d) =>
   d ? new Date(d).toLocaleDateString('en-US', {
@@ -205,7 +206,7 @@ export default function InvoicePage() {
         setPagination((prev) => ({ ...prev, ...data.pagination, page }));
       }
     } catch (err) {
-      toast.error('Failed to load invoices.');
+      toast.error(errorText(err, 'Failed to load invoices.'));
     } finally {
       setLoading(false);
     }

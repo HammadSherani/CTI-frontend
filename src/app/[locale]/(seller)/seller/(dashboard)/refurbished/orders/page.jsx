@@ -14,6 +14,7 @@ import moment from "moment";
 import { useRouter } from "@/i18n/navigation";
 import { confirmSellerCancel } from "@/components/shipment/ShippingPaid";
 import DeliveryInvoiceModal from "@/components/partials/seller/DeliveryInvoiceModal";
+import { errorText } from "@/helper/errorText";
 
 const STATUS_OPTIONS = [
   { label: "All", value: "" },
@@ -121,8 +122,8 @@ export default function RefurbishedOrdersPage() {
         setPagination(data.pagination || { totalPages: 1, totalItems: 0 });
         if (data.summary) setSummary(data.summary);
       }
-    } catch {
-      toast.error("Failed to load refurbished orders");
+    } catch (err) {
+      toast.error(errorText(err, "Failed to load refurbished orders"));
     } finally {
       setLoading(false);
     }

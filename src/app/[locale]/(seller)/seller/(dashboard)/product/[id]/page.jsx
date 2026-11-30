@@ -7,6 +7,7 @@ import { Icon } from "@iconify/react";
 import { toast } from "react-toastify";
 import axiosInstance from "@/config/axiosInstance";
 import { useSelector } from "react-redux";
+import { errorText } from "@/helper/errorText";
 
 export default function ViewProductPage({ params }) {
   const { token } = useSelector((s) => s.auth);
@@ -49,7 +50,7 @@ export default function ViewProductPage({ params }) {
         setProduct(prodRes.data.data);
         setVariants(varRes.data.data || []);
       } catch (err) {
-        toast.error("Failed to load product details");
+        toast.error(errorText(err, "Failed to load product details"));
       } finally {
         setLoading(false);
       }

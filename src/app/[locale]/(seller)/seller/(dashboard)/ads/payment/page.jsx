@@ -6,6 +6,7 @@ import { useRouter } from '@/i18n/navigation';
 import { Icon } from '@iconify/react';
 import axiosInstance from '@/config/axiosInstance';
 import { toast } from 'react-toastify';
+import { errorText } from "@/helper/errorText";
 
 const BRAND_ICON = {
   visa:       'logos:visa',
@@ -46,8 +47,8 @@ export default function AdPaymentPage() {
     try {
       const { data } = await axiosInstance.get('/seller/ads/payment/methods', { headers });
       setMethods(data.data || []);
-    } catch {
-      toast.error('Failed to load payment methods');
+    } catch (err) {
+      toast.error(errorText(err, 'Failed to load payment methods'));
     } finally {
       setLoading(false);
     }
@@ -104,8 +105,8 @@ export default function AdPaymentPage() {
       await axiosInstance.put(`/seller/ads/payment/methods/${id}/default`, {}, { headers });
       toast.success('Default card updated');
       fetchMethods();
-    } catch {
-      toast.error('Failed to update default card');
+    } catch (err) {
+      toast.error(errorText(err, 'Failed to update default card'));
     }
   };
 
@@ -116,8 +117,8 @@ export default function AdPaymentPage() {
       await axiosInstance.delete(`/seller/ads/payment/methods/${id}`, { headers });
       toast.success('Card removed');
       setMethods((m) => m.filter((c) => c._id !== id));
-    } catch {
-      toast.error('Failed to remove card');
+    } catch (err) {
+      toast.error(errorText(err, 'Failed to remove card'));
     } finally {
       setDeleteId(null);
     }

@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState } from 'react';
+import { toast } from "react-toastify";
 import { Icon } from '@iconify/react';
 
 const InputField = ({ label, name, value, onChange, type = 'text', required = false, error, placeholder, ...props }) => (
@@ -314,9 +315,9 @@ function ProfileEditPage() {
     try {
       // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 2000));
-      alert('Profile updated successfully!');
+      toast.success('Profile updated successfully!');
     } catch (error) {
-      alert('Failed to update profile');
+      toast.error('Failed to update profile. Please try again.');
     } finally {
       setLoading(false);
     }

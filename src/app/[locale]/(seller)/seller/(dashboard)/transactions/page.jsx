@@ -10,6 +10,7 @@ import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { format } from "date-fns";
 import TransactionViewModal from "@/components/partials/admin/ecom/TransactionViewModal";
+import { errorText } from "@/helper/errorText";
 
 export default function SellerTransactions() {
   const { token, user } = useSelector((s) => s.auth);
@@ -42,7 +43,7 @@ export default function SellerTransactions() {
       }
     } catch (err) {
       console.error(err);
-      toast.error("Failed to load transactions");
+      toast.error(errorText(err, "Failed to load transactions"));
     } finally {
       setLoading(false);
     }

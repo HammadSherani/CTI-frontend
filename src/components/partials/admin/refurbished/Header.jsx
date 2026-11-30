@@ -68,6 +68,7 @@ function RefurbishedHeader() {
             { "name": "Enquiries", "icon": "mdi:message-text-outline", "path": "/admin/refurbished/enquiries" },
             { "name": "Flash Deals", "icon": "mdi:flash", "path": "/admin/refurbished/flash-deals" },
             { "name": "Hot Deals", "icon": "mdi:fire", "path": "/admin/refurbished/hot-deals" },
+            { "name": "Coupons", "icon": "mdi:ticket-percent-outline", "path": "/admin/refurbished/coupons" },
             { "name": "Top Selling Brands & Models", "icon": "mdi:star-circle-outline", "path": "/admin/refurbished/top-selling" },
           ],
         },

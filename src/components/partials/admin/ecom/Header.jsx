@@ -84,6 +84,7 @@ function EcomHeader() {
             { name: "Returns", icon: "mdi:package-variant-closed-remove", path: "/admin/ecom/returns" },
             { name: "Customer Requests", icon: "mdi:message-text-outline", path: "/admin/ecom/returns?tab=__cr__" },
             { name: "Invoices", icon: "mdi:file-document-outline", path: "/admin/ecom/invoices" },
+            { name: "Coupons", icon: "mdi:ticket-percent-outline", path: "/admin/ecom/coupons" },
             {
               name: "Products",
               path: "/admin/ecom/products",

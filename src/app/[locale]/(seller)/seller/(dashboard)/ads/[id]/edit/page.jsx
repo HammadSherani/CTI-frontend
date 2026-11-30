@@ -9,6 +9,7 @@ import { Icon } from '@iconify/react';
 import axiosInstance from '@/config/axiosInstance';
 import { toast } from 'react-toastify';
 import Image from 'next/image';
+import { errorText } from "@/helper/errorText";
 
 const today = () => new Date().toISOString().split('T')[0];
 const fmtMoney = (n) => formatCurrency(n);
@@ -79,8 +80,8 @@ export default function EditAdCampaignPage() {
           setPaymentMethodId('__embedded__');
         }
       }
-    } catch {
-      toast.error('Failed to load campaign');
+    } catch (err) {
+      toast.error(errorText(err, 'Failed to load campaign'));
     } finally {
       setLoadingCamp(false);
     }

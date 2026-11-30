@@ -8,6 +8,7 @@ import axiosInstance from "@/config/axiosInstance";
 import { useSelector } from "react-redux";
 import VariantBuilder from "@/components/partials/admin/ecom/variantBuilder";
 import { useVariantBuilder } from "@/components/partials/admin/ecom/useVariantBuilder";
+import { errorText } from "@/helper/errorText";
 
 /* ──────────────────────────────────────────────────────────
    INNER COMPONENT — mounted only after data is ready
@@ -24,7 +25,7 @@ function VariantManager({ product, initialVariants }) {
     const errs = vb.validate();
     if (Object.keys(errs).length) {
       setVariantErrors(errs);
-      toast.error("Please fix the highlighted fields before saving.");
+      toast.error(Object.values(errs)[0]);
       return;
     }
     setVariantErrors({});
@@ -158,8 +159,8 @@ export default function VariantManagementPage({ params }) {
         ]);
         setProduct(prodRes.data.data);
         setInitialVariants(varRes.data.data || []);
-      } catch {
-        toast.error("Failed to load product data.");
+      } catch (err) {
+        toast.error(errorText(err, "Failed to load product data."));
       } finally {
         setLoading(false);
       }

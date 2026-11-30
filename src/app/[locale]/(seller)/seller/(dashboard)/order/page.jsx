@@ -15,6 +15,7 @@ import Select from "react-select";
 import DeliveryInvoiceModal from "@/components/partials/seller/DeliveryInvoiceModal";
 import { sellerNextStatuses } from "@/helper/orderRules";
 import { confirmSellerCancel } from "@/components/shipment/ShippingPaid";
+import { errorText } from "@/helper/errorText";
 
 const TABS = [
   { id: "", label: "All Orders", icon: "mdi:format-list-bulleted" },
@@ -79,8 +80,8 @@ export default function SellerOrderPage() {
       });
       setOrders(res.data.data);
       setPagination(res.data.pagination);
-    } catch {
-      toast.error("Failed to load orders");
+    } catch (err) {
+      toast.error(errorText(err, "Failed to load orders"));
     } finally {
       setLoading(false);
     }
@@ -104,8 +105,8 @@ export default function SellerOrderPage() {
       document.body.appendChild(link);
       link.click();
       link.parentNode.removeChild(link);
-    } catch {
-      toast.error("Failed to export CSV");
+    } catch (err) {
+      toast.error(errorText(err, "Failed to export CSV"));
     } finally {
       setExporting(false);
     }

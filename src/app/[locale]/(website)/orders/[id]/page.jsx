@@ -13,6 +13,8 @@ import { formatCurrency } from '@/helper/currencyFormatter';
 import ReturnItemPicker, { canRequestReturn, initialReturnUnits, selectedReturnItems, remainingUnits, returnPeriodOver } from '@/components/website/ReturnItemPicker';
 import useReturnWindow from '@/hooks/useReturnWindow';
 import { OrderItemReviewButton, REVIEW_BASE } from '@/components/website/ProductReview';
+import CouponDiscountRow from "@/components/coupons/CouponDiscountRow";
+import { itemsBeforeCoupon } from "@/helper/coupon";
 
 /* ══════════════════════════════════════════
    STATUS HELPERS
@@ -616,7 +618,7 @@ export default function OrderDetailPage() {
   const addr = order.shippingAddress || {};
   const currentStepIdx = TIMELINE_STEPS.indexOf(order.orderStatus?.toLowerCase());
   const isCancelled = order.orderStatus === 'cancelled';
-  const subtotal = order.items?.reduce((s, i) => s + (i.price || 0) * (i.quantity || 1), 0) || 0;
+  const subtotal = itemsBeforeCoupon(order);
   const shipment = isRefurbishedMode ? order.shipment : null;
   const shipmentCreated = shipment?.status === 'created';
 
@@ -830,6 +832,7 @@ export default function OrderDetailPage() {
                 <span>Subtotal</span>
                 <span>{formatCurrency(subtotal)}</span>
               </div>
+              <CouponDiscountRow order={order} />
               <div className="flex justify-between text-gray-600">
                 <span>Shipping</span>
                 <span>{(order.shippingFee ?? 10) === 0 ? 'Free' : formatCurrency(order.shippingFee ?? 10)}</span>

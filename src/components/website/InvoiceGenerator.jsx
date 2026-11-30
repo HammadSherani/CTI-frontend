@@ -96,12 +96,14 @@ export default function InvoiceGenerator({ order, className }) {
       const tableRows = [];
 
       let subtotal = 0;
+      let discount = 0; // taken off by a coupon
       order.items?.forEach(item => {
         const title = item.productId?.title || item.productId?.name || 'Item';
         const qty = item.quantity || 1;
-        const price = item.price || 0;
+        const price = item.originalPrice || item.price || 0;
         const total = price * qty;
         subtotal += total;
+        discount += item.couponDiscount || 0;
 
         tableRows.push([
           title,
@@ -147,16 +149,26 @@ export default function InvoiceGenerator({ order, className }) {
       doc.setTextColor(30, 30, 30);
       doc.text(`${formatCurrency(order.shippingCost || 0)}`, 196, finalY + 22, { align: 'right' });
       
+      // the coupon line moves the total down
+      const extra = discount > 0 ? 7 : 0;
+      if (extra) {
+        doc.setTextColor(100, 100, 100);
+        doc.text(`Coupon ${order.coupon?.code || ''}`, 150, finalY + 29);
+        doc.setTextColor(30, 30, 30);
+        doc.text(`-${formatCurrency(discount)}`, 196, finalY + 29, { align: 'right' });
+      }
+
       // Total divider
       doc.setDrawColor(220, 220, 220);
-      doc.line(145, finalY + 28, 196, finalY + 28);
+      doc.line(145, finalY + 28 + extra + (extra ? 3 : 0), 196, finalY + 28 + extra + (extra ? 3 : 0));
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(14);
       doc.setTextColor(255, 105, 0); // Primary color pop for total
       const totalAmount = order.totalAmount || (subtotal + (order.shippingCost || 0));
-      doc.text(`Total`, 150, finalY + 38);
-      doc.text(`${formatCurrency(totalAmount)}`, 196, finalY + 38, { align: 'right' });
+      const totalY = finalY + 38 + (extra ? 10 : 0);
+      doc.text(`Total`, 150, totalY);
+      doc.text(`${formatCurrency(totalAmount)}`, 196, totalY, { align: 'right' });
 
       // Footer
       doc.setFont('helvetica', 'italic');

@@ -18,6 +18,8 @@ import { downloadInvoice } from '@/helper/invoiceFile';
 import PdfModal, { PdfFrame } from '@/components/partials/InvoicePdf';
 import { sellerNextStatuses } from "@/helper/orderRules";
 import { pdfProblem } from "@/helper/invoiceFile";
+import CouponDiscountRow from "@/components/coupons/CouponDiscountRow";
+import { itemsBeforeCoupon } from "@/helper/coupon";
 
 const STATUS_CONFIG = {
   pending: { label: "Pending", bg: "bg-primary-100", text: "text-primary-700", icon: "mdi:clock-outline" },
@@ -946,10 +948,11 @@ export default function OrderDetailsPage() {
             <div className="space-y-3">
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500 flex items-center gap-1.5">
-                  <Icon icon="mdi:cart-outline" className="w-4 h-4" />Subtotal (customer paid)
+                  <Icon icon="mdi:cart-outline" className="w-4 h-4" />Subtotal
                 </span>
-                <span className="font-bold text-gray-800">{formatCurrency(order.subTotal)}</span>
+                <span className="font-bold text-gray-800">{formatCurrency(itemsBeforeCoupon(order))}</span>
               </div>
+              <CouponDiscountRow order={order} />
               {/* Shipping cost row */}
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500 flex items-center gap-1.5">

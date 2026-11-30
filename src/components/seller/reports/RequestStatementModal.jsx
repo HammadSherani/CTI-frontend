@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Icon } from '@iconify/react';
 import { toast } from 'react-toastify';
 import { formatCurrency } from '@/helper/currencyFormatter';
+import { errorText } from "@/helper/errorText";
 
 export default function RequestStatementModal({ onClose, transactions, summary, currentFilter, customDate }) {
     const [statementType, setStatementType] = useState('full');
@@ -95,7 +96,7 @@ export default function RequestStatementModal({ onClose, transactions, summary, 
             onClose();
         } catch (error) {
             console.error('PDF Generation Error:', error);
-            toast.error('Failed to generate statement PDF.');
+            toast.error(errorText(error, 'Failed to generate statement PDF.'));
         } finally {
             setIsGenerating(false);
         }

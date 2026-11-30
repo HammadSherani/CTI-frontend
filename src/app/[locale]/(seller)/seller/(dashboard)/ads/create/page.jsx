@@ -8,6 +8,7 @@ import { Icon } from '@iconify/react';
 import axiosInstance from '@/config/axiosInstance';
 import { toast } from 'react-toastify';
 import Image from 'next/image';
+import { errorText } from "@/helper/errorText";
 
 /* ── helpers ─────────────────────────────────────────────────────── */
 const today    = () => new Date().toISOString().split('T')[0];
@@ -262,8 +263,8 @@ export default function CreateAdCampaignPage() {
         const def = methods.find((m) => m.isDefault) || methods[0];
         if (def) setPaymentMethodId(def._id);
       }
-    } catch {
-      toast.error('Failed to load campaign data');
+    } catch (err) {
+      toast.error(errorText(err, 'Failed to load campaign data'));
     } finally {
       setLoadingData(false);
     }
