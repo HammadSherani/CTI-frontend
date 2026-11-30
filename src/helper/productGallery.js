@@ -5,20 +5,19 @@ const toUrls = (list) => (list || []).map((item) => item?.url || item).filter(Bo
 const fileOf = (url) => url.match(/-h([0-9a-f]{16})\.[A-Za-z0-9]+$/)?.[1] || url;
 
 /**
- * Videos, then photos:
- *   an option (a color, a size): its own photos first, then the product's main photos. Other colors'
- *   photos stay with their color;
+ * Every photo of the product, then its videos:
+ *   the chosen option's own photos first, then the main photos, then the other options' photos;
  *   a product without options: its main photos.
  * The same file uploaded twice appears once.
  */
-export function productGallery(product, variant) {
+export function productGallery(product, variant, variants = []) {
   const main = toUrls(product?.images);
   const own = toUrls(variant?.images);
-  const hasOptions = Boolean(variant?.attributes?.length);
-  let photos = hasOptions ? [...own, ...main] : main;
-  if (!photos.length) photos = own;
+  const others = variants.filter((v) => v?.attributes?.length).flatMap((v) => toUrls(v.images));
+  let photos = variant?.attributes?.length ? [...own, ...main, ...others] : main;
+  if (!photos.length) photos = [...own, ...others];
   const seen = new Map();
-  [...toUrls(product?.videos), ...photos].forEach((url) => {
+  [...photos, ...toUrls(product?.videos)].forEach((url) => {
     if (!seen.has(fileOf(url))) seen.set(fileOf(url), url);
   });
   return seen.size ? [...seen.values()] : ["/assets/placeholder.jpg"];
@@ -26,5 +25,5 @@ export function productGallery(product, variant) {
 
 export const isVideo = (url) => /\.(mp4|webm|ogg|mov)(\?|$)/i.test(url);
 
-/** Where the first photo is: videos stand in front of it. */
+/** Where the first photo is (0 unless there are only videos). */
 export const firstPhotoIndex = (media) => Math.max(0, media.findIndex((url) => !isVideo(url)));

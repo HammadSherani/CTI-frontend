@@ -253,7 +253,7 @@ export default function EcomProductDetail({ params }) {
   const isCartLoading = cartLoadingIds.includes(currentUniqueId);
 
   /* ── Build media gallery ── */
-  const allMedia = productGallery(productData, selectedVariant);
+  const allMedia = productGallery(productData, selectedVariant, variants);
 
   // Visible thumbnails
   // another option can have fewer photos than the one before
@@ -302,7 +302,7 @@ export default function EcomProductDetail({ params }) {
     if (Object.keys(next).length === 0) {
       const def = variants.find(v => v.isDefault) || variants[0];
       setSelectedVariantId(def?._id || null);
-      setSelectedImage(firstPhotoIndex(productGallery(productData, def)));
+      setSelectedImage(firstPhotoIndex(productGallery(productData, def, variants)));
       setThumbStart(0);
       return;
     }
@@ -315,7 +315,7 @@ export default function EcomProductDetail({ params }) {
 
     if (match) {
       setSelectedVariantId(match._id);
-      setSelectedImage(firstPhotoIndex(productGallery(productData, match)));
+      setSelectedImage(firstPhotoIndex(productGallery(productData, match, variants)));
       setThumbStart(0);
     } else {
       setSelectedVariantId(null);
@@ -623,7 +623,7 @@ export default function EcomProductDetail({ params }) {
                           key={v._id}
                           onClick={() => {
                             setSelectedVariantId(v._id);
-                            setSelectedImage(firstPhotoIndex(productGallery(productData, v)));
+                            setSelectedImage(firstPhotoIndex(productGallery(productData, v, variants)));
                             setThumbStart(0);
                           }}
                           className={`px-3.5 py-1.5 rounded-xl border-2 text-xs font-bold transition-all duration-200 cursor-pointer ${isSelected ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 bg-gray-50 text-gray-700 hover:border-primary-300'}`}

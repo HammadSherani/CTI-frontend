@@ -297,13 +297,13 @@ export default function RefurbishedProductDetail({ params }) {
   const quantity = Math.min(pickedQuantity, Math.max(1, stockCount));
 
   /* ── Build media gallery ── */
-  const allMedia = productGallery(productData, selectedVariant);
+  const allMedia = productGallery(productData, selectedVariant, variants);
 
   /* Selects a variant and brings its first photo into the main gallery slot. */
   const selectVariant = (variant) => {
     if (!variant) return;
     setSelectedVariantId(variant._id);
-    setSelectedImage(firstPhotoIndex(productGallery(productData, variant)));
+    setSelectedImage(firstPhotoIndex(productGallery(productData, variant, variants)));
     setThumbStart(0);
   };
 
