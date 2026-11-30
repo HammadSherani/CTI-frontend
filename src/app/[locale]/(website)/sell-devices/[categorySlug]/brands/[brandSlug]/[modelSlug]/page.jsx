@@ -25,7 +25,6 @@ export default function SellVariantsPage() {
   
   const [config, setConfig] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [currentVariantIndex, setCurrentVariantIndex] = useState(0);
   const [selectedVariants, setSelectedVariants] = useState({});
 
   const modelName = modelSlug?.replace(/-/g, ' ');
@@ -37,11 +36,8 @@ export default function SellVariantsPage() {
       .then(res => {
         const fetchedConfig = res.data.data;
         const info = syncSellInfo(fetchedConfig, { categorySlug, brandSlug, modelSlug });
-        const chosen = Object.fromEntries(info.selectedVariants.map(v => [v.key, v.value]));
-        const firstOpen = fetchedConfig.variants.findIndex(v => !chosen[v.key]);
         setConfig(fetchedConfig);
-        setSelectedVariants(chosen);
-        setCurrentVariantIndex(firstOpen === -1 ? Math.max(fetchedConfig.variants.length - 1, 0) : firstOpen);
+        setSelectedVariants(Object.fromEntries(info.selectedVariants.map(v => [v.key, v.value])));
       })
       .catch(err => {
         console.error(err);
@@ -53,13 +49,6 @@ export default function SellVariantsPage() {
       });
   }, [brandSlug, modelSlug, categorySlug, router]);
 
-  // Removed auto-redirect. We want to show the 'No variants' message instead.
-  // useEffect(() => {
-  //   if (!loading && config && config.variants.length === 0) {
-  //     router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}/condition`);
-  //   }
-  // }, [loading, config, categorySlug, brandSlug, modelSlug, router]);
-
   const handleVariantSelect = (key, value) => {
     const updatedVariants = { ...selectedVariants, [key]: value };
     setSelectedVariants(updatedVariants);
@@ -69,21 +58,9 @@ export default function SellVariantsPage() {
       const chosen = config.variants.filter(v => updatedVariants[v.key]).map(v => ({ key: v.key, value: updatedVariants[v.key] }));
       writeSellInfo({ ...saved, selectedVariants: chosen });
     }
-
-    if (currentVariantIndex < config.variants.length - 1) {
-      setCurrentVariantIndex(prev => prev + 1);
-    } else {
-      router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}/condition`);
-    }
   };
 
-  const handleBack = () => {
-    if (currentVariantIndex > 0) {
-      setCurrentVariantIndex(prev => prev - 1);
-    } else {
-      router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}`);
-    }
-  };
+  const toCondition = () => router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}/condition`);
 
   if (loading) {
     return (
@@ -96,7 +73,7 @@ export default function SellVariantsPage() {
   if (!config) return null;
 
   const hasVariants = config.variants && config.variants.length > 0;
-  const currentVariant = hasVariants ? config.variants[currentVariantIndex] : null;
+  const missing = config.variants.filter(v => !selectedVariants[v.key]).map(v => v.key);
 
   return (
     <div className="bg-gray-50 min-h-screen">
@@ -141,11 +118,11 @@ export default function SellVariantsPage() {
         {/* Back Button */}
         <div className="mb-6">
           <button
-            onClick={handleBack}
+            onClick={() => router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}`)}
             className="flex items-center gap-2 text-primary-600 hover:text-primary-700 font-bold transition text-sm cursor-pointer"
           >
             <Icon icon="lucide:chevron-left" />
-            <span>{currentVariantIndex > 0 ? "Back to Previous Option" : "Back to Model Selection"}</span>
+            <span>Back to Model Selection</span>
           </button>
         </div>
 
@@ -158,7 +135,7 @@ export default function SellVariantsPage() {
             <h2 className="text-2xl font-black text-gray-900">No Variant Selection Required</h2>
             <p className="text-gray-500">This model does not require any variant selection. You can proceed to the next step.</p>
             <button
-              onClick={() => router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}/condition`)}
+              onClick={toCondition}
               className="mt-6 w-full py-3.5 bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-xl shadow-lg transition-colors flex items-center justify-center gap-2"
             >
               <span>Continue to Condition</span>
@@ -166,43 +143,64 @@ export default function SellVariantsPage() {
             </button>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-8 max-w-3xl">
             <div>
-              <h2 className="text-3xl font-black text-gray-900 capitalize">
-                Select {currentVariant.key}
-              </h2>
+              <h2 className="text-3xl font-black text-gray-900">Choose Your Device Options</h2>
               <p className="text-gray-500 text-sm mt-1">
-                Select the {currentVariant.key} variant for your <span className="font-bold text-primary-600 uppercase">{modelName}</span>
+                Select every option for your <span className="font-bold text-primary-600 capitalize">{config.model.name || modelName}</span>
               </p>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-w-3xl">
-              {currentVariant.values.map((val, idx) => {
-                const isSelected = selectedVariants[currentVariant.key] === val;
-                return (
-                  <button
-                    key={idx}
-                    onClick={() => handleVariantSelect(currentVariant.key, val)}
-                    className={`group bg-white border rounded-2xl p-3 text-left transition-all duration-200 shadow-xs cursor-pointer flex items-center gap-2.5 ${
-                      isSelected 
-                        ? 'border-primary-500 ring-2 ring-primary-50 bg-primary-50/10' 
-                        : 'border-gray-200/80 hover:border-primary-500 hover:shadow-xs'
-                    }`}
-                  >
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                      isSelected ? 'bg-primary-600 text-white' : 'bg-gray-50 text-gray-400 group-hover:bg-primary-50 group-hover:text-primary-600'
-                    }`}>
-                      <Icon icon="lucide:check-circle" className="text-base" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-bold text-gray-800 text-sm truncate">{val}</h4>
-                    </div>
-                    {isSelected && (
-                      <Icon icon="lucide:check" className="text-primary-600 text-sm font-bold ml-auto flex-shrink-0" />
-                    )}
-                  </button>
-                );
-              })}
+            {/* every option group is on this screen, so none of them is out of sight */}
+            {config.variants.map((variant) => (
+              <section key={variant.key} className="space-y-3">
+                <h3 className="text-lg font-black text-gray-900 capitalize">{variant.key}</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                  {variant.values.map((val) => {
+                    const isSelected = selectedVariants[variant.key] === val;
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => handleVariantSelect(variant.key, val)}
+                        className={`group bg-white border rounded-2xl p-3 text-left transition-all duration-200 shadow-xs cursor-pointer flex items-center gap-2.5 ${
+                          isSelected
+                            ? 'border-primary-500 ring-2 ring-primary-50 bg-primary-50/10'
+                            : 'border-gray-200/80 hover:border-primary-500 hover:shadow-xs'
+                        }`}
+                      >
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+                          isSelected ? 'bg-primary-600 text-white' : 'bg-gray-50 text-gray-400 group-hover:bg-primary-50 group-hover:text-primary-600'
+                        }`}>
+                          <Icon icon="lucide:check-circle" className="text-base" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-bold text-gray-800 text-sm truncate">{val}</h4>
+                        </div>
+                        {isSelected && (
+                          <Icon icon="lucide:check" className="text-primary-600 text-sm font-bold ml-auto flex-shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-6 border-t border-gray-200">
+              <p className="text-sm text-gray-500">
+                {missing.length ? `Still to select: ${missing.join(', ')}` : 'All options selected.'}
+              </p>
+              <button
+                type="button"
+                onClick={toCondition}
+                disabled={missing.length > 0}
+                className="px-8 py-3.5 bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-xl shadow-lg transition-colors flex items-center justify-center gap-2 disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none disabled:cursor-not-allowed"
+              >
+                <span>Continue to Condition</span>
+                <Icon icon="lucide:arrow-right" />
+              </button>
             </div>
           </div>
         )}

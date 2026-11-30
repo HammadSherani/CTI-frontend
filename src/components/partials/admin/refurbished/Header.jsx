@@ -12,12 +12,10 @@ import AdminNotificationBell from '../header/AdminNotificationBell';
 function RefurbishedHeader() {
   const pathname = usePathname();
   const dropdownRef = useRef(null);
-  const catalogDropdownRef = useRef(null);
-  const productDropdownRef = useRef(null);
+  const navRef = useRef(null);
 
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [isCatalogDropdownOpen, setIsCatalogDropdownOpen] = useState(false);
-  const [isProductDropdownOpen, setIsProductDropdownOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState(null); // name of the open menu; one at a time
 
   const dispatch = useDispatch();
   const { user, token } = useSelector((state) => state.auth);
@@ -46,15 +44,14 @@ function RefurbishedHeader() {
             { "name": "Models", "icon": "mdi:cellphone-link", "path": "/admin/refurbished/models" },
             { "name": "Variants", "icon": "mdi:package-variant", "path": "/admin/refurbished/variants" },
             { "name": "Category Questions", "icon": "mdi:help-circle-outline", "path": "/admin/refurbished/questions" },
-            { name: "Sell Requests", icon: "mdi:cellphone-arrow-down", path: "/admin/refurbished/requests" },
           ],
         },
       ],
     },
     {
-      name: "Product & Order Management",
+      name: "Products",
       path: "#",
-      icon: "mdi:folder-outline",
+      icon: "mdi:cellphone",
       hasSubmenu: true,
       submenu: [
         {
@@ -62,15 +59,38 @@ function RefurbishedHeader() {
           "items": [
             { "name": "Products", "icon": "mdi:cellphone", "path": "/admin/refurbished/products" },
             { "name": "Product Requests", "icon": "mdi:clipboard-check-outline", "path": "/admin/refurbished/product-approvals" },
-            { "name": "Refurbish Requests", "icon": "mdi:clipboard-text-clock-outline", "path": "/admin/refurbished/requests" },
-            { "name": "Orders", "icon": "mdi:package-variant", "path": "/admin/refurbished/orders" },
-            { "name": "Returns", "icon": "mdi:package-variant-closed-remove", "path": "/admin/refurbished/returns" },
-            { "name": "Invoices", "icon": "mdi:file-document-outline", "path": "/admin/refurbished/invoices" },
-            { "name": "Enquiries", "icon": "mdi:message-text-outline", "path": "/admin/refurbished/enquiries" },
+          ],
+        },
+        {
+          category: "Deals & Promotions",
+          "items": [
             { "name": "Flash Deals", "icon": "mdi:flash", "path": "/admin/refurbished/flash-deals" },
             { "name": "Hot Deals", "icon": "mdi:fire", "path": "/admin/refurbished/hot-deals" },
             { "name": "Coupons", "icon": "mdi:ticket-percent-outline", "path": "/admin/refurbished/coupons" },
             { "name": "Top Selling Brands & Models", "icon": "mdi:star-circle-outline", "path": "/admin/refurbished/top-selling" },
+          ],
+        },
+      ],
+    },
+    {
+      name: "Order Management",
+      path: "#",
+      icon: "mdi:package-variant",
+      hasSubmenu: true,
+      submenu: [
+        {
+          category: "Orders",
+          "items": [
+            { "name": "Orders", "icon": "mdi:package-variant", "path": "/admin/refurbished/orders" },
+            { "name": "Returns", "icon": "mdi:package-variant-closed-remove", "path": "/admin/refurbished/returns" },
+            { "name": "Invoices", "icon": "mdi:file-document-outline", "path": "/admin/refurbished/invoices" },
+            { "name": "Enquiries", "icon": "mdi:message-text-outline", "path": "/admin/refurbished/enquiries" },
+          ],
+        },
+        {
+          category: "Customers Selling Devices",
+          "items": [
+            { "name": "Sell Requests", "icon": "mdi:cellphone-arrow-down", "path": "/admin/refurbished/requests" },
           ],
         },
       ],
@@ -89,11 +109,8 @@ function RefurbishedHeader() {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsDropdownOpen(false);
       }
-      if (catalogDropdownRef.current && !catalogDropdownRef.current.contains(event.target)) {
-        setIsCatalogDropdownOpen(false);
-      }
-      if (productDropdownRef.current && !productDropdownRef.current.contains(event.target)) {
-        setIsProductDropdownOpen(false);
+      if (navRef.current && !navRef.current.contains(event.target)) {
+        setOpenMenu(null);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -102,8 +119,7 @@ function RefurbishedHeader() {
 
   useEffect(() => {
     setIsDropdownOpen(false);
-    setIsCatalogDropdownOpen(false);
-    setIsProductDropdownOpen(false);
+    setOpenMenu(null);
   }, [pathname]);
 
   const isActiveLink = (linkPath) => {
@@ -116,13 +132,14 @@ function RefurbishedHeader() {
     );
   };
 
-  const renderNavLink = (link, dropdownOpen, setDropdownOpen, ref) => {
+  const renderNavLink = (link) => {
     if (link.hasSubmenu) {
+      const dropdownOpen = openMenu === link.name;
       return (
-        <div key={link.name} className="relative" ref={ref}>
+        <div key={link.name} className="relative">
           <button
-            onClick={() => setDropdownOpen(!dropdownOpen)}
-            className={`relative px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-1.5 group
+            onClick={() => setOpenMenu(dropdownOpen ? null : link.name)}
+            className={`relative px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-1.5 group
               ${(isSubmenuActive(link.submenu) || dropdownOpen)
                 ? 'text-primary-600 bg-primary-50'
                 : 'text-gray-600 hover:text-primary-600 hover:bg-gray-50'
@@ -230,16 +247,8 @@ function RefurbishedHeader() {
               />
             </Link>
 
-            <nav className="hidden lg:flex items-center gap-1">
-              {primaryNavLinks.map((link) => {
-                if (link.name === "Catalog") {
-                  return renderNavLink(link, isCatalogDropdownOpen, setIsCatalogDropdownOpen, catalogDropdownRef);
-                }
-                if (link.name === "Product & Order Management") {
-                  return renderNavLink(link, isProductDropdownOpen, setIsProductDropdownOpen, productDropdownRef);
-                }
-                return renderNavLink(link);
-              })}
+            <nav className="hidden lg:flex items-center gap-1" ref={navRef}>
+              {primaryNavLinks.map((link) => renderNavLink(link))}
             </nav>
           </div>
 
