@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Icon } from "@iconify/react";
 import useNotifications from "@/hooks/useNotifications";
+import { useSocket } from "@/contexts/SocketProvider";
 import { useRouter, Link } from "@/i18n/navigation";
 import { formatDistanceToNow } from 'date-fns';
 
@@ -131,9 +132,20 @@ const SellerNotificationPanel = ({ isOpen, onClose }) => {
 };
 
 export default function SellerNotificationBell({ userToken }) {
-  const { unreadCount, isConnected } = useNotifications(userToken);
+  const { unreadCount, fetchNotifications } = useNotifications();
+  const { connected: isConnected } = useSocket();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
+
+  // loaded as the page opens, and again on coming back to the tab or reconnecting, so the number
+  // also counts what arrived while the seller was away
+  useEffect(() => {
+    if (!userToken) return;
+    const load = () => fetchNotifications();
+    load();
+    window.addEventListener("focus", load);
+    return () => window.removeEventListener("focus", load);
+  }, [userToken, isConnected, fetchNotifications]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
