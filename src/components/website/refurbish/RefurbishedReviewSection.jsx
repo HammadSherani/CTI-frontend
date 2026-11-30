@@ -8,16 +8,14 @@ import { Icon } from '@iconify/react';
 
 import 'swiper/css';
 import 'swiper/css/navigation';
+import ModalOverlay from '../ModalOverlay';
 
 const MAX_LENGTH = 90;
 
 /* ─── Full Review Modal ─── */
 function ReviewModal({ review, onClose }) {
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4"
-      onClick={onClose}
-    >
+    <ModalOverlay onBackdropClick={onClose}>
       <div
         className="bg-white rounded-2xl p-7 max-w-md w-full shadow-2xl relative"
         onClick={(e) => e.stopPropagation()}
@@ -49,7 +47,7 @@ function ReviewModal({ review, onClose }) {
           <span className="text-gray-900 text-sm font-bold">{review.name}</span>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 }
 

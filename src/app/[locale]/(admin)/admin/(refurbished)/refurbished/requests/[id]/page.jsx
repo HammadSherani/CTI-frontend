@@ -215,6 +215,14 @@ export default function SellRequestDetailsPage() {
       toast.error("Please fill in all required fields");
       return;
     }
+    if (!(Number(offerForm.offerPrice) > 0) || !(Number(offerForm.estimatedValue) > 0)) {
+      toast.error("Offer price and estimated value must be amounts above 0");
+      return;
+    }
+    if (offerForm.expiryDate < moment().format('YYYY-MM-DD')) {
+      toast.error("The expiry date must be today or later");
+      return;
+    }
     setSubmittingOffer(true);
     try {
       const { data } = await axiosInstance.post(
@@ -263,7 +271,7 @@ export default function SellRequestDetailsPage() {
       }
     } catch (err) {
       console.error(err);
-      toast.error("Failed to open chat window");
+      toast.error(err.response?.data?.message || "Failed to open chat window");
     }
   };
 
@@ -718,6 +726,8 @@ export default function SellRequestDetailsPage() {
                   <label className="block text-xs font-bold text-gray-400 uppercase mb-1">Offer Price (TRY) *</label>
                   <input 
                     type="number"
+                    min="1"
+                    step="any"
                     value={offerForm.offerPrice}
                     onChange={(e) => setOfferForm({ ...offerForm, offerPrice: e.target.value })}
                     placeholder="e.g. 5000"
@@ -729,6 +739,8 @@ export default function SellRequestDetailsPage() {
                   <label className="block text-xs font-bold text-gray-400 uppercase mb-1">Est. Value (TRY) *</label>
                   <input 
                     type="number"
+                    min="1"
+                    step="any"
                     value={offerForm.estimatedValue}
                     onChange={(e) => setOfferForm({ ...offerForm, estimatedValue: e.target.value })}
                     placeholder="e.g. 6000"
@@ -742,6 +754,7 @@ export default function SellRequestDetailsPage() {
                 <label className="block text-xs font-bold text-gray-400 uppercase mb-1">Expiry Date *</label>
                 <input 
                   type="date"
+                  min={moment().format('YYYY-MM-DD')}
                   value={offerForm.expiryDate}
                   onChange={(e) => setOfferForm({ ...offerForm, expiryDate: e.target.value })}
                   className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-sm font-semibold text-gray-800 focus:outline-none focus:border-primary-500"

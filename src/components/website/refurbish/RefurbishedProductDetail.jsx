@@ -27,6 +27,7 @@ import DeliveryPartners from '@/components/common/DeliveryPartners';
 import SellerSocialLinks from '@/components/website/SellerSocialLinks';
 import useReturnWindow from '@/hooks/useReturnWindow';
 import { productGallery, firstPhotoIndex } from '@/helper/productGallery';
+import ModalOverlay from '../ModalOverlay';
 
 export default function RefurbishedProductDetail({ params }) {
   const router = useRouter();
@@ -419,13 +420,17 @@ export default function RefurbishedProductDetail({ params }) {
     if (!token) { toast.error('Please log in to send a message'); router.push('/auth/login'); return; }
     setAskLoading(true);
     try {
+      // a seller's product is asked to that seller; the platform's own products go to CTI support
+      const sellerId = productData?.addedByRole !== 'admin' ? seller?.ownerId : null;
       const { data } = await axiosInstance.post(
-        '/refurbished/queries',
-        { queryType: 'product', subject, message, productId: productData._id },
+        sellerId ? '/customer/queries' : '/refurbished/queries',
+        sellerId
+          ? { sellerId, queryType: 'customer', subject: `${subject} (${productData.title})`, message }
+          : { queryType: 'product', subject, message, productId: productData._id },
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (data.success) {
-        toast.success("Your message has been sent! We'll get back to you soon.");
+        toast.success(sellerId ? "Your message has been sent to the seller!" : "Your message has been sent! We'll get back to you soon.");
         setShowAskModal(false);
       }
     } catch (err) {
@@ -1305,7 +1310,7 @@ function AskModal({ onClose, onSubmit, loading, productTitle, sellerName }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <ModalOverlay>
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md border border-gray-100 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         <div className="flex items-start justify-between px-6 py-5 border-b border-gray-100">
           <div>
@@ -1371,7 +1376,7 @@ function AskModal({ onClose, onSubmit, loading, productTitle, sellerName }) {
           </button>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 }
 

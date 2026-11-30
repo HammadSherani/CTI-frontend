@@ -12,6 +12,7 @@ import CustomTranslate from "../Translate";
 import { useLocale, useTranslations } from "next-intl";
 import axiosInstance from "@/config/axiosInstance";
 import useDebounce from "@/hooks/useDebounce";
+import { PHONE_SLUGS } from "@/components/website/home/headerDataCache";
 import { formatCurrency } from "@/helper/currencyFormatter";
 
 /* ════════════════════════════════════════════
@@ -678,7 +679,7 @@ function NavigationBar({ isHome, isScrolled }) {
 
   // The phone category is named "Sell Phone" in the DB; in the buy menu it must read "Phone".
   const REFURBISHED = buyRefurbishedData.map(cat => ({
-    name: ['phone', 'mobile-phone'].includes(cat.slug) ? 'Phone' : String(cat.name || '').replace(/^sell\s+/i, ''),
+    name: PHONE_SLUGS.includes(cat.slug) ? 'Phone' : String(cat.name || '').replace(/^sell\s+/i, ''),
     href: `/refurbish?category=${cat.slug}`,
     brands: (cat.brands || []).map(b => ({
       name: b.name,

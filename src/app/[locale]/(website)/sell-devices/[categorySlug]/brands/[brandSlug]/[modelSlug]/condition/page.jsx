@@ -7,6 +7,7 @@ import { Icon } from '@iconify/react';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import axiosInstance from '@/config/axiosInstance';
 import { toast } from 'react-toastify';
+import { readSellInfo, writeSellInfo, syncSellInfo } from '@/helper/sellDevice';
 
 const STEP_ITEMS = [
   { id: 1, name: 'Brand' },
@@ -26,50 +27,35 @@ export default function ConditionQuestionsPage() {
   const [loading, setLoading] = useState(true);
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
   const [answers, setAnswers] = useState({});
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const modelName = modelSlug?.replace(/-/g, ' ');
 
   useEffect(() => {
     if (!brandSlug || !modelSlug) return;
 
-    const saved = sessionStorage.getItem('sell_device_info');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        const decodeCompare = (a, b) => decodeURIComponent(a || '').toLowerCase() === decodeURIComponent(b || '').toLowerCase();
-        if (decodeCompare(parsed.brand, brandSlug) && decodeCompare(parsed.model, modelSlug)) {
-          setDeviceInfo(parsed);
-          setAnswers(parsed.answers || {});
+    const toOptions = () => router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
+    if (!readSellInfo(brandSlug, modelSlug)) { toOptions(); return; }
 
-          axiosInstance.get(`/public/sell-device/config/${brandSlug}/${modelSlug}`)
-            .then(res => {
-              const fetchedQuestions = res.data.data.categoryQuestions || [];
-              setQuestions(fetchedQuestions);
-
-              // Removed auto redirect
-              // if (fetchedQuestions.length === 0) {
-              //   router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}/upload-media`);
-              // }
-            })
-            .catch(err => {
-              console.error(err);
-              toast.error("Failed to load category questions.");
-            })
-            .finally(() => {
-              setLoading(false);
-            });
-
-        } else {
-          router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
-        }
-      } catch (e) {
-        console.error(e);
-        router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
-      }
-    } else {
-      router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
-    }
-  }, [brandSlug, modelSlug, categorySlug, router]);
+    axiosInstance.get(`/public/sell-device/config/${brandSlug}/${modelSlug}`)
+      .then(res => {
+        const config = res.data.data;
+        const info = syncSellInfo(config, { categorySlug, brandSlug, modelSlug });
+        if (info.selectedVariants.length < config.variants.length) { toOptions(); return; }
+        setDeviceInfo(info);
+        setAnswers(info.answers);
+        setQuestions(config.categoryQuestions);
+        setCurrentQuestionIdx(0);
+        setLoading(false);
+      })
+      .catch(err => {
+        console.error(err);
+        toast.error(err.response?.data?.message || "Failed to load the condition questions.");
+        setFailed(true);
+        setLoading(false);
+      });
+  }, [brandSlug, modelSlug, categorySlug, router, attempt]);
 
   const handleOptionSelect = (questionText, optionVal) => {
     const newAnswers = { ...answers, [questionText]: optionVal };
@@ -78,7 +64,7 @@ export default function ConditionQuestionsPage() {
     if (deviceInfo) {
       const updated = { ...deviceInfo, answers: newAnswers };
       setDeviceInfo(updated);
-      sessionStorage.setItem('sell_device_info', JSON.stringify(updated));
+      writeSellInfo(updated);
     }
   };
 
@@ -89,6 +75,21 @@ export default function ConditionQuestionsPage() {
       router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
     }
   };
+
+  // without the questions the request cannot be sent, so offer to load them again
+  if (failed) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-gray-50 px-4 text-center">
+        <p className="text-gray-700 font-semibold">The condition questions could not be loaded.</p>
+        <button
+          onClick={() => { setFailed(false); setLoading(true); setAttempt(a => a + 1); }}
+          className="px-6 py-3 bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-xl transition-colors"
+        >
+          Try Again
+        </button>
+      </div>
+    );
+  }
 
   if (loading || !deviceInfo) {
     return (

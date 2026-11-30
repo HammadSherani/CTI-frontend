@@ -34,23 +34,44 @@ function ConfirmDialog({ message, onConfirm, onCancel }) {
 }
 
 /* ─── Questions Form Modal ───────────────────────────────── */
-function QuestionsModal({ initial, categoriesList, onClose, onSuccess }) {
+function QuestionsModal({ initial, categoriesList, docs, onClose, onSuccess }) {
   const { token } = useSelector((s) => s.auth);
 
+  const rowsOf = (doc) => (doc?.questions?.length
+    ? doc.questions.map((q) => ({ question: q.question, options: q.options?.length ? q.options : [""] }))
+    : [{ question: "", options: [""] }]);
+  const savedFor = (id) => docs.find((d) => (d.categoryId?._id || d.categoryId) === id);
+
   const [categoryId, setCategoryId] = useState(initial?.categoryId?._id || initial?.categoryId || "");
-  const [questions, setQuestions] = useState(
-    initial?.questions?.length
-      ? initial.questions.map((q) => ({ question: q.question, options: q.options?.length ? q.options : [""] }))
-      : [{ question: "", options: [""] }]
-  );
+  const [questions, setQuestions] = useState(() => rowsOf(initial));
+  const alreadyHas = !initial && Boolean(savedFor(categoryId));
+
+  // saving replaces a category's questions, so the saved ones are brought in to be added to
+  const chooseCategory = (id) => {
+    if (savedFor(id)) setQuestions(rowsOf(savedFor(id)));
+    else if (savedFor(categoryId)) setQuestions(rowsOf(null));
+    setCategoryId(id);
+    setErrors({});
+  };
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
   const validate = () => {
     const e = {};
     if (!categoryId) e.categoryId = "Select a category";
-    const valid = questions.filter((q) => q.question.trim());
-    if (valid.length === 0) e.questions = "Add at least one question";
+    const rows = questions
+      .map((q) => ({ question: q.question.trim(), options: q.options.map((o) => o.trim()).filter(Boolean) }))
+      .filter((q) => q.question || q.options.length);
+    const twice = (list) => list.find((v, i) => list.findIndex((x) => x.toLowerCase() === v.toLowerCase()) !== i);
+    const noText = rows.findIndex((q) => !q.question);
+    const noOptions = rows.find((q) => !q.options.length);
+    const repeatedOption = rows.map((q) => ({ question: q.question, option: twice(q.options) })).find((q) => q.option);
+    const repeatedQuestion = twice(rows.map((q) => q.question));
+    if (!rows.length) e.questions = "Add at least one question";
+    else if (noText >= 0) e.questions = `Question ${noText + 1} has options but no question text`;
+    else if (noOptions) e.questions = `Add at least one answer option for "${noOptions.question}"`;
+    else if (repeatedQuestion) e.questions = `The question "${repeatedQuestion}" is added twice`;
+    else if (repeatedOption) e.questions = `"${repeatedOption.question}" has the option "${repeatedOption.option}" twice`;
     return e;
   };
 
@@ -62,11 +83,11 @@ function QuestionsModal({ initial, categoriesList, onClose, onSuccess }) {
     setSubmitting(true);
     try {
       const cleanQuestions = questions
-        .filter((q) => q.question.trim())
         .map((q) => ({
           question: q.question.trim(),
-          options: q.options.filter((o) => o.trim()),
-        }));
+          options: q.options.map((o) => o.trim()).filter(Boolean),
+        }))
+        .filter((q) => q.question);
 
       await axiosInstance.post(
         "/admin/refurbish/questions",
@@ -125,7 +146,7 @@ function QuestionsModal({ initial, categoriesList, onClose, onSuccess }) {
               <label className="block text-sm font-medium text-gray-700 mb-1">Category *</label>
               <select
                 value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
+                onChange={(e) => chooseCategory(e.target.value)}
                 disabled={!!initial}
                 className={`w-full h-11 px-3 rounded-xl border text-sm focus:outline-none focus:border-primary-500 bg-white disabled:bg-gray-50 ${errors.categoryId ? "border-red-400" : "border-gray-200"}`}
               >
@@ -133,6 +154,7 @@ function QuestionsModal({ initial, categoriesList, onClose, onSuccess }) {
                 {categoriesList.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
               </select>
               {errors.categoryId && <p className="text-red-500 text-xs mt-1">{errors.categoryId}</p>}
+              {alreadyHas && <p className="text-amber-700 text-xs mt-1">This category already has questions. They are shown below, so you can change or add to them.</p>}
             </div>
 
             {/* Questions List */}
@@ -313,8 +335,8 @@ export default function CategoryQuestionsPage() {
       });
       toast.success(`Questions for "${label}" deleted`);
       fetchData();
-    } catch {
-      toast.error("Delete failed");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Delete failed");
     } finally {
       setConfirm(null);
     }
@@ -418,6 +440,7 @@ export default function CategoryQuestionsPage() {
         <QuestionsModal
           initial={modal.item}
           categoriesList={categories}
+          docs={docs}
           onClose={() => setModal(null)}
           onSuccess={fetchData}
         />

@@ -207,8 +207,9 @@ export default function CreateFlashDealPage() {
         title: form.title,
         description: form.description,
         discountPercentage: Number(form.discountPercentage),
-        startDate: form.startDate,
-        endDate: form.endDate,
+        // sent with the time zone, or the server would read them as its own time
+        startDate: new Date(form.startDate).toISOString(),
+        endDate: new Date(form.endDate).toISOString(),
         products: selectedProducts,
       }, {
         headers: { Authorization: `Bearer ${token}` },

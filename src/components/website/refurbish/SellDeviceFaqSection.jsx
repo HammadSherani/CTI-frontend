@@ -206,7 +206,7 @@ export default function SellDeviceFaqSection({ deviceType = 'Device' }) {
 
         <div className="relative z-10 shrink-0 flex items-center gap-3 flex-wrap justify-center">
           <Link
-            href="/contact-us"
+            href="/contact"
             className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 active:scale-95 text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-lg shadow-primary-600/30 transition-all duration-200"
           >
             <Icon icon="lucide:message-square" className="text-base" />

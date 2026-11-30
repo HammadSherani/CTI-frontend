@@ -16,7 +16,7 @@ export function fetchHeaderData() {
   return pending;
 }
 
-export const PHONE_SLUGS = ["phone", "mobile-phone"];
+export const PHONE_SLUGS = ["phone", "phones", "mobile-phone", "mobile-phones"];
 
 const withPrefix = (prefix, name = "") =>
   new RegExp(`^${prefix}\b`, "i").test(name) ? name : `${prefix} ${name}`;

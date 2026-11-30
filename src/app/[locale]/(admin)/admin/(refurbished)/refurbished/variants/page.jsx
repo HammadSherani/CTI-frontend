@@ -44,7 +44,7 @@ function ViewProductModal({ item, onClose }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden max-h-[90vh] flex flex-col">
         <div className="px-6 py-5 border-b bg-gray-50 flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-gray-900">Product Details</h2>
+          <h2 className="text-xl font-semibold text-gray-900">Variant Details</h2>
           <button onClick={onClose} className="p-2 hover:bg-gray-200 rounded-xl">
             <Icon icon="mdi:close" className="w-6 h-6" />
           </button>
@@ -122,7 +122,7 @@ export default function RefurbishVariantsPage() {
       });
       setProducts(data.data || []);
     } catch {
-      toast.error("Failed to load products");
+      toast.error("Failed to load variants");
     } finally {
       setLoading(false);
     }
@@ -137,10 +137,10 @@ export default function RefurbishVariantsPage() {
       await axiosInstance.patch(`/admin/refurbish/variants/toggle/${product._id}`, {}, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      toast.success(`Product ${!old ? "activated" : "deactivated"}`);
-    } catch {
+      toast.success(`Variants ${!old ? "activated" : "deactivated"}`);
+    } catch (err) {
       setProducts((p) => p.map((x) => x._id === product._id ? { ...x, isActive: old } : x));
-      toast.error("Failed to toggle status");
+      toast.error(err.response?.data?.message || "Failed to toggle status");
     }
   };
 
@@ -149,10 +149,10 @@ export default function RefurbishVariantsPage() {
       await axiosInstance.delete(`/admin/refurbish/variants/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      toast.success("Product deleted");
+      toast.success("Variants deleted");
       fetchProducts();
-    } catch {
-      toast.error("Delete failed");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Delete failed");
     } finally {
       setConfirm(null);
     }
@@ -178,7 +178,7 @@ export default function RefurbishVariantsPage() {
   const columns = [
     {
       key: "product",
-      header: "Product",
+      header: "Model",
       cell: (row) => (
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl overflow-hidden bg-gray-50 flex items-center justify-center">
@@ -249,7 +249,7 @@ export default function RefurbishVariantsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-black text-gray-900">Refurbish Variants</h1>
-          <p className="text-gray-500 text-sm mt-1">Manage refurbished device listings with dynamic specifications</p>
+          <p className="text-gray-500 text-sm mt-1">The options customers choose from when they sell a device (one entry per model)</p>
         </div>
         <Button onClick={() => router.push("/admin/refurbished/variants/create")} variant="primary" className="h-11">
           <Icon icon="mdi:plus" className="w-5 h-5 mr-1" />
@@ -274,7 +274,7 @@ export default function RefurbishVariantsPage() {
           columns={columns}
           loading={loading}
           emptyIcon="mdi:package-variant"
-          emptyTitle="No products found"
+          emptyTitle="No variants found"
           emptyDescription="Add your first refurbish variant"
         />
       </div>

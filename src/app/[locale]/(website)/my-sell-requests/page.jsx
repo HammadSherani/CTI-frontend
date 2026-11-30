@@ -8,6 +8,7 @@ import { toast } from 'react-toastify';
 import moment from 'moment';
 import { useChat } from '@/hooks/useChat';
 import { useRouter } from '@/i18n/navigation';
+import { SELL_STATUS_STYLES } from '@/constant/sellRequestStatus';
 
 export default function MySellRequestsPage() {
   const { token, user } = useSelector((state) => state.auth);
@@ -98,7 +99,7 @@ export default function MySellRequestsPage() {
       }
     } catch (err) {
       console.error(err);
-      toast.error("Failed to open chat with support");
+      toast.error(err.response?.data?.message || "Failed to open chat with support");
     }
   };
 
@@ -110,13 +111,11 @@ export default function MySellRequestsPage() {
     );
   }
 
-  const statusColors = {
-    pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-    evaluating: 'bg-blue-100 text-blue-800 border-blue-200',
-    approved: 'bg-green-100 text-green-800 border-green-200',
-    rejected: 'bg-red-100 text-red-800 border-red-200',
-    completed: 'bg-purple-100 text-purple-800 border-purple-200',
-    cancelled: 'bg-gray-100 text-gray-800 border-gray-200'
+  // what to say while there is no offer to show
+  const waiting = {
+    Rejected: ['Not Accepted', 'We could not make an offer for this device.'],
+    Completed: ['Completed', 'This request is closed.'],
+    Accepted: ['Accepted', 'Our team will contact you about the next step.'],
   };
 
   return (
@@ -163,7 +162,6 @@ export default function MySellRequestsPage() {
               const offerStatus = hasOffer ? reqItem.offer.status : null;
               const isOfferExpired = hasOffer && new Date() > new Date(reqItem.offer.expiryDate);
               const resolvedOfferStatus = isOfferExpired && offerStatus === 'pending' ? 'expired' : offerStatus;
-              console.log(reqItem, 'req')
               return (
                 <div key={reqItem._id} className="bg-white rounded-3xl border border-gray-200/60 shadow-xs overflow-hidden flex flex-col md:flex-row">
 
@@ -171,7 +169,7 @@ export default function MySellRequestsPage() {
                   <div className="p-6 md:p-8 flex-1 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <span className={`inline-flex px-3 py-1 rounded-full text-xs font-bold border ${statusColors[reqItem.status.toLowerCase()] || 'bg-gray-100 text-gray-800'}`}>
+                        <span className={`inline-flex px-3 py-1 rounded-full text-xs font-bold ${SELL_STATUS_STYLES[reqItem.status] || 'bg-gray-100 text-gray-800'}`}>
                           Status: {reqItem.status}
                         </span>
                       </div>
@@ -214,8 +212,8 @@ export default function MySellRequestsPage() {
                     {!hasOffer ? (
                       <div className="text-center py-6 space-y-2">
                         <Icon icon="mdi:clock-outline" className="w-8 h-8 text-gray-400 mx-auto" />
-                        <h4 className="font-extrabold text-sm text-gray-800">Under Evaluation</h4>
-                        <p className="text-xs text-gray-500">Our team is reviewing your device details. You will receive an offer soon.</p>
+                        <h4 className="font-extrabold text-sm text-gray-800">{waiting[reqItem.status]?.[0] || 'Under Evaluation'}</h4>
+                        <p className="text-xs text-gray-500">{waiting[reqItem.status]?.[1] || 'Our team is reviewing your device details. You will receive an offer soon.'}</p>
                       </div>
                     ) : (
                       <div className="space-y-4 text-left">
@@ -239,8 +237,15 @@ export default function MySellRequestsPage() {
                           <div className="bg-white border border-gray-200/60 rounded-xl p-3">
                             <p className="text-[10px] font-bold text-gray-400 uppercase">Notes</p>
                             <p className="text-xs text-gray-600 mt-1 line-clamp-3">{reqItem.offer.notes}</p>
-                            <p className="text-[10px] font-bold mt-1 text-gray-400 uppercase">Condition</p>
-                            <p className="text-xs text-gray-600 mt-1 line-clamp-3">{reqItem.offer.conditions}</p>
+                          </div>
+                        )}
+
+                        {reqItem.offer.conditions?.length > 0 && (
+                          <div className="bg-white border border-gray-200/60 rounded-xl p-3">
+                            <p className="text-[10px] font-bold text-gray-400 uppercase">Conditions</p>
+                            <ul className="list-disc pl-4 mt-1 space-y-0.5 text-xs text-gray-600">
+                              {reqItem.offer.conditions.map((condition, i) => <li key={i}>{condition}</li>)}
+                            </ul>
                           </div>
                         )}
 

@@ -13,8 +13,8 @@ const SELLER_FLOW = {
   shipped: ['delivered'],
 };
 export const sellerNextStatuses = (status, hasShipment) => (SELLER_FLOW[status] || [])
-  // no cancel once the courier is booked, and nothing is shipped or delivered before that
-  .filter((next) => (hasShipment ? next !== 'cancelled' : !['shipped', 'delivered'].includes(next)));
+  // no cancel once the courier is booked, and nothing is shipping, shipped or delivered before that
+  .filter((next) => (hasShipment ? next !== 'cancelled' : !['shipping', 'shipped', 'delivered'].includes(next)));
 
 /** Statuses the admin may move an order to. Nothing counts as shipped or delivered without a shipment. */
 export function adminNextStatuses(order, sellerShips) {

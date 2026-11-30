@@ -23,6 +23,7 @@ import ProductActivityIndicator from '@/components/common/ProductActivityIndicat
 import DeliveryPartners from '@/components/common/DeliveryPartners';
 import SellerSocialLinks from '@/components/website/SellerSocialLinks';
 import { productGallery, firstPhotoIndex } from '@/helper/productGallery';
+import ModalOverlay from '../ModalOverlay';
 
 export default function EcomProductDetail({ params }) {
   const router = useRouter();
@@ -1074,7 +1075,7 @@ function AskSellerModal({ onClose, onSubmit, loading, productTitle, sellerName }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <ModalOverlay>
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg">
         <div className="flex items-start justify-between px-6 py-5 border-b border-gray-100">
           <div>
@@ -1102,6 +1103,6 @@ function AskSellerModal({ onClose, onSubmit, loading, productTitle, sellerName }
           </button>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 }

@@ -105,9 +105,9 @@ export default function FlashDealsPage() {
         headers: { Authorization: `Bearer ${token}` },
       });
       toast.success(`Deal ${!old ? "activated" : "deactivated"}`);
-    } catch {
+    } catch (err) {
       setDeals((p) => p.map((x) => x._id === deal._id ? { ...x, isActive: old } : x));
-      toast.error("Failed to toggle status");
+      toast.error(err.response?.data?.message || "Failed to toggle status");
     }
   };
 
@@ -118,8 +118,8 @@ export default function FlashDealsPage() {
       });
       toast.success("Flash Deal deleted");
       fetchDeals();
-    } catch {
-      toast.error("Delete failed");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Delete failed");
     } finally {
       setConfirm(null);
     }

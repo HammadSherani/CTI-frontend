@@ -92,7 +92,7 @@ export default function OfferDetailsPage() {
         <Icon icon="mdi:alert-circle-outline" className="w-16 h-16 text-gray-400" />
         <h2 className="text-xl font-bold text-gray-700">Offer Not Found</h2>
         <button
-          onClick={() => router.push('/sell-old-phone')}
+          onClick={() => router.push('/sell-devices')}
           className="px-6 py-2.5 bg-orange-500 text-white font-bold rounded-xl hover:bg-orange-600 transition"
         >
           Back to Sell Home

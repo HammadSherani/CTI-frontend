@@ -292,7 +292,7 @@ export default function RefurbishedBrandsPage() {
           item._id === brand._id ? { ...item, isActive: oldStatus } : item
         )
       );
-      toast.error("Failed to toggle status");
+      toast.error(err.response?.data?.message || "Failed to toggle status");
     }
   };
 
@@ -304,7 +304,7 @@ export default function RefurbishedBrandsPage() {
       toast.success("Brand deleted successfully");
       fetchData();
     } catch (err) {
-      toast.error("Delete operation failed");
+      toast.error(err.response?.data?.message || "Delete operation failed");
     } finally {
       setConfirm(null);
     }

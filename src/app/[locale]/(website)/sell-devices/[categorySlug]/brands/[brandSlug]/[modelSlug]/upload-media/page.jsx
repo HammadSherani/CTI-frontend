@@ -5,13 +5,7 @@ import { useRouter } from '@/i18n/navigation';
 import { useParams } from 'next/navigation';
 import { Icon } from '@iconify/react';
 import Breadcrumb from '@/components/ui/Breadcrumb';
-
-// ── Module-level store for actual File objects (sessionStorage can't hold them)
-let _imageFiles = [];
-let _videoFiles = [];
-
-export const getSellMediaFiles = () => ({ imageFiles: _imageFiles, videoFiles: _videoFiles });
-export const clearSellMediaFiles = () => { _imageFiles = []; _videoFiles = []; };
+import { readSellInfo, getSellMedia, setSellMedia } from '@/helper/sellDevice';
 
 const STEP_ITEMS = [
   { id: 1, name: 'Brand' },
@@ -22,6 +16,13 @@ const STEP_ITEMS = [
   { id: 6, name: 'Quote' },
   { id: 7, name: 'Booking' },
 ];
+
+const toPreview = (file) => ({
+  name: file.name,
+  size: (file.size / (1024 * 1024)).toFixed(2) + ' MB',
+  preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : null,
+  file,
+});
 
 export default function UploadMediaPage() {
   const router = useRouter();
@@ -36,102 +37,48 @@ export default function UploadMediaPage() {
   useEffect(() => {
     if (!brandSlug || !modelSlug) return;
 
-    const saved = sessionStorage.getItem('sell_device_info');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        const decodeCompare = (a, b) => decodeURIComponent(a || '').toLowerCase() === decodeURIComponent(b || '').toLowerCase();
-        if (decodeCompare(parsed.brand, brandSlug) && decodeCompare(parsed.model, modelSlug)) {
-          setDeviceInfo(parsed);
-          if (parsed.mediaPreview) {
-            setImages(parsed.mediaPreview.images || []);
-            setVideos(parsed.mediaPreview.videos || []);
-          }
-        } else {
-          router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
-        }
-      } catch (e) {
-        console.error(e);
-        router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
-      }
-    } else {
+    const saved = readSellInfo(brandSlug, modelSlug);
+    if (!saved) {
       router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
+      return;
     }
+    const kept = getSellMedia(brandSlug, modelSlug);
+    setDeviceInfo(saved);
+    setImages(kept.images.map(toPreview));
+    setVideos(kept.videos.map(toPreview));
   }, [brandSlug, modelSlug, categorySlug, router]);
 
-  const syncSession = (updatedImages, updatedVideos, currentDeviceInfo) => {
-    if (!currentDeviceInfo) return;
-    const updated = {
-      ...currentDeviceInfo,
-      mediaPreview: {
-        images: updatedImages.map(i => ({ name: i.name, size: i.size })),
-        videos: updatedVideos.map(v => ({ name: v.name, size: v.size })),
-      },
-      mediaCount: {
-        images: updatedImages.length,
-        videos: updatedVideos.length,
-      }
-    };
-    sessionStorage.setItem('sell_device_info', JSON.stringify(updated));
-    setDeviceInfo(updated);
+  const keep = (nextImages, nextVideos) => {
+    setImages(nextImages);
+    setVideos(nextVideos);
+    setSellMedia(brandSlug, modelSlug, nextImages.map(i => i.file), nextVideos.map(v => v.file));
   };
 
-  const handleImageUpload = (e) => {
+  // adds the chosen files, or says what is wrong with them
+  const addFiles = (e, kind) => {
     const files = Array.from(e.target.files);
-    setErrorMsg('');
+    e.target.value = ''; // the same file can be chosen again after removing it
+    const { list, max, maxSize, label } = kind === 'image'
+      ? { list: images, max: 10, maxSize: 10, label: 'pictures' }
+      : { list: videos, max: 3, maxSize: 30, label: 'videos' };
 
-    if (images.length + files.length > 10) {
-      setErrorMsg('You can upload a maximum of 10 pictures.');
-      return;
-    }
+    const wrong = files.find(f => !f.type.startsWith(`${kind}/`));
+    const big = files.find(f => f.size > maxSize * 1024 * 1024);
+    const problem = (list.length + files.length > max && `You can upload a maximum of ${max} ${label}.`)
+      || (wrong && `"${wrong.name}" is not ${kind === 'image' ? 'a picture' : 'a video'}.`)
+      || (big && `"${big.name}" is larger than ${maxSize}MB.`);
+    setErrorMsg(problem || '');
+    if (problem) return;
 
-    const newImages = files.map(file => ({
-      name: file.name,
-      size: (file.size / (1024 * 1024)).toFixed(2) + ' MB',
-      preview: URL.createObjectURL(file),
-      file,
-    }));
-
-    const updatedImages = [...images, ...newImages];
-    setImages(updatedImages);
-    _imageFiles = updatedImages.map(i => i.file);
-    syncSession(updatedImages, videos, deviceInfo);
+    const added = [...list, ...files.map(toPreview)];
+    if (kind === 'image') keep(added, videos);
+    else keep(images, added);
   };
 
-  const handleVideoUpload = (e) => {
-    const files = Array.from(e.target.files);
-    setErrorMsg('');
-
-    if (videos.length + files.length > 3) {
-      setErrorMsg('You can upload a maximum of 3 videos.');
-      return;
-    }
-
-    const newVideos = files.map(file => ({
-      name: file.name,
-      size: (file.size / (1024 * 1024)).toFixed(2) + ' MB',
-      file,
-    }));
-
-    const updatedVideos = [...videos, ...newVideos];
-    setVideos(updatedVideos);
-    _videoFiles = updatedVideos.map(v => v.file);
-    syncSession(images, updatedVideos, deviceInfo);
-  };
-
-  const removeImage = (index) => {
-    const updatedImages = images.filter((_, i) => i !== index);
-    setImages(updatedImages);
-    _imageFiles = updatedImages.map(i => i.file);
-    syncSession(updatedImages, videos, deviceInfo);
-  };
-
-  const removeVideo = (index) => {
-    const updatedVideos = videos.filter((_, i) => i !== index);
-    setVideos(updatedVideos);
-    _videoFiles = updatedVideos.map(v => v.file);
-    syncSession(images, updatedVideos, deviceInfo);
-  };
+  const handleImageUpload = (e) => addFiles(e, 'image');
+  const handleVideoUpload = (e) => addFiles(e, 'video');
+  const removeImage = (index) => keep(images.filter((_, i) => i !== index), videos);
+  const removeVideo = (index) => keep(images, videos.filter((_, i) => i !== index));
 
   const handleNext = () => {
     router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}/quote`);

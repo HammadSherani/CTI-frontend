@@ -275,7 +275,7 @@ export default function CartPage() {
       <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
         <h1 className="text-2xl font-extrabold text-gray-900">My Shopping Cart</h1>
         <Link
-          href="/products"
+          href="/product"
           className="flex items-center gap-1.5 text-primary-500 hover:text-primary-600 text-sm font-semibold transition-colors"
         >
           <Icon icon="mdi:arrow-left" className="text-base" />

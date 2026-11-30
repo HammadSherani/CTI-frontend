@@ -8,6 +8,7 @@ import { toast } from 'react-toastify';
 import { useSelector } from 'react-redux';
 import axiosInstance from '@/config/axiosInstance';
 import StarRating from './StarRating';
+import ModalOverlay from './ModalOverlay';
 
 export const REVIEW_BASE = { marketplace: '/e-commerce/products', refurbished: '/refurbished/products' };
 const MAX_IMAGES = 5;
@@ -64,8 +65,8 @@ export default function ProductReviewModal({ slug, productTitle, base = REVIEW_B
   const chip = 'flex items-center gap-1 text-xs bg-gray-100 rounded-lg px-2 py-1 max-w-full';
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 overflow-y-auto">
-      <div role="dialog" aria-modal="true" aria-label="Product review" className="bg-white rounded-2xl shadow-2xl w-full max-w-md my-8 text-left">
+    <ModalOverlay>
+      <div role="dialog" aria-modal="true" aria-label="Product review" className="bg-white rounded-2xl shadow-2xl w-full max-w-md text-left">
         <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-100">
           <div className="min-w-0">
             <h3 className="font-bold text-gray-900 text-sm">Write a review</h3>
@@ -133,7 +134,7 @@ export default function ProductReviewModal({ slug, productTitle, base = REVIEW_B
           </div>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 }
 

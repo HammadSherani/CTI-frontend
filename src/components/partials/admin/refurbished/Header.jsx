@@ -65,6 +65,7 @@ function RefurbishedHeader() {
             { "name": "Refurbish Requests", "icon": "mdi:clipboard-text-clock-outline", "path": "/admin/refurbished/requests" },
             { "name": "Orders", "icon": "mdi:package-variant", "path": "/admin/refurbished/orders" },
             { "name": "Returns", "icon": "mdi:package-variant-closed-remove", "path": "/admin/refurbished/returns" },
+            { "name": "Invoices", "icon": "mdi:file-document-outline", "path": "/admin/refurbished/invoices" },
             { "name": "Enquiries", "icon": "mdi:message-text-outline", "path": "/admin/refurbished/enquiries" },
             { "name": "Flash Deals", "icon": "mdi:flash", "path": "/admin/refurbished/flash-deals" },
             { "name": "Hot Deals", "icon": "mdi:fire", "path": "/admin/refurbished/hot-deals" },
@@ -80,8 +81,6 @@ function RefurbishedHeader() {
   ];
 
   const dropdownLinks = [
-    { name: "My Profile", path: "/admin/profile", icon: "mdi:account-cog-outline" },
-    { name: "Settings", path: "/admin/settings", icon: "mdi:cog-outline" },
     { name: "Sign Out", path: "/auth/logout", icon: "mdi:logout", isLogout: true },
   ];
 

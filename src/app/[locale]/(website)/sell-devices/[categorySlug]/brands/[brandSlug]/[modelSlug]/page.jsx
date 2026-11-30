@@ -7,6 +7,7 @@ import { Icon } from '@iconify/react';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import axiosInstance from '@/config/axiosInstance';
 import { toast } from 'react-toastify';
+import { syncSellInfo, readSellInfo, writeSellInfo } from '@/helper/sellDevice';
 
 const STEP_ITEMS = [
   { id: 1, name: 'Brand' },
@@ -35,56 +36,12 @@ export default function SellVariantsPage() {
     axiosInstance.get(`/public/sell-device/config/${brandSlug}/${modelSlug}`)
       .then(res => {
         const fetchedConfig = res.data.data;
+        const info = syncSellInfo(fetchedConfig, { categorySlug, brandSlug, modelSlug });
+        const chosen = Object.fromEntries(info.selectedVariants.map(v => [v.key, v.value]));
+        const firstOpen = fetchedConfig.variants.findIndex(v => !chosen[v.key]);
         setConfig(fetchedConfig);
-        
-        const saved = sessionStorage.getItem('sell_device_info');
-        if (saved) {
-          try {
-            const parsed = JSON.parse(saved);
-            const decodeCompare = (a, b) => decodeURIComponent(a || '').toLowerCase() === decodeURIComponent(b || '').toLowerCase();
-            if (decodeCompare(parsed.brand, brandSlug) && decodeCompare(parsed.model, modelSlug)) {
-              if (parsed.selectedVariants) {
-                const sv = {};
-                parsed.selectedVariants.forEach(v => sv[v.key] = v.value);
-                setSelectedVariants(sv);
-                
-                const answeredCount = Object.keys(sv).length;
-                if (answeredCount < fetchedConfig.variants.length) {
-                  setCurrentVariantIndex(answeredCount);
-                } else {
-                  setCurrentVariantIndex(fetchedConfig.variants.length - 1);
-                }
-              }
-            } else {
-              // Overwrite if brand/model mismatch
-              sessionStorage.setItem('sell_device_info', JSON.stringify({
-                brand: brandSlug,
-                model: modelSlug,
-                category: categorySlug,
-                brandId: fetchedConfig.brand._id,
-                modelId: fetchedConfig.model._id,
-                categoryId: fetchedConfig.categoryId,
-                selectedVariants: [],
-                answers: {},
-                media: { pictures: [], videos: [] }
-              }));
-            }
-          } catch (e) {
-            console.error(e);
-          }
-        } else {
-          sessionStorage.setItem('sell_device_info', JSON.stringify({
-            brand: brandSlug,
-            model: modelSlug,
-            category: categorySlug,
-            brandId: fetchedConfig.brand._id,
-            modelId: fetchedConfig.model._id,
-            categoryId: fetchedConfig.categoryId,
-            selectedVariants: [],
-            answers: {},
-            media: { pictures: [], videos: [] }
-          }));
-        }
+        setSelectedVariants(chosen);
+        setCurrentVariantIndex(firstOpen === -1 ? Math.max(fetchedConfig.variants.length - 1, 0) : firstOpen);
       })
       .catch(err => {
         console.error(err);
@@ -107,9 +64,11 @@ export default function SellVariantsPage() {
     const updatedVariants = { ...selectedVariants, [key]: value };
     setSelectedVariants(updatedVariants);
 
-    const saved = JSON.parse(sessionStorage.getItem('sell_device_info') || '{}');
-    saved.selectedVariants = Object.keys(updatedVariants).map(k => ({ key: k, value: updatedVariants[k] }));
-    sessionStorage.setItem('sell_device_info', JSON.stringify(saved));
+    const saved = readSellInfo(brandSlug, modelSlug);
+    if (saved) {
+      const chosen = config.variants.filter(v => updatedVariants[v.key]).map(v => ({ key: v.key, value: updatedVariants[v.key] }));
+      writeSellInfo({ ...saved, selectedVariants: chosen });
+    }
 
     if (currentVariantIndex < config.variants.length - 1) {
       setCurrentVariantIndex(prev => prev + 1);

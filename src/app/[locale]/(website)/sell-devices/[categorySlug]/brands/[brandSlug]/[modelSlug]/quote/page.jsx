@@ -8,7 +8,7 @@ import Breadcrumb from '@/components/ui/Breadcrumb';
 import { useSelector } from 'react-redux';
 import axiosInstance from '@/config/axiosInstance';
 import { toast } from 'react-toastify';
-import { getSellMediaFiles, clearSellMediaFiles } from '../upload-media/page';
+import { readSellInfo, clearSellInfo, getSellMedia, clearSellMedia } from '@/helper/sellDevice';
 import PhoneInput from '@/components/common/PhoneInput';
 import { compactPhone } from '@/helper/phone';
 import { validatePhone } from '@/helper/sellerProfileRules';
@@ -31,6 +31,7 @@ export default function QuotePage() {
   const [deviceInfo, setDeviceInfo] = useState(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [sentMedia, setSentMedia] = useState(null); // counts shown after the files have been sent
 
   const [formData, setFormData] = useState({
     nameSurname: '',
@@ -48,23 +49,9 @@ export default function QuotePage() {
     if (isSubmitted) return;
     if (!brandSlug || !modelSlug) return;
     
-    const saved = sessionStorage.getItem('sell_device_info');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        const decodeCompare = (a, b) => decodeURIComponent(a || '').toLowerCase() === decodeURIComponent(b || '').toLowerCase();
-        if (decodeCompare(parsed.brand, brandSlug) && decodeCompare(parsed.model, modelSlug)) {
-          setDeviceInfo(parsed);
-        } else {
-          router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
-        }
-      } catch (e) {
-        console.error(e);
-        router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
-      }
-    } else {
-      router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
-    }
+    const saved = readSellInfo(brandSlug, modelSlug);
+    if (saved) setDeviceInfo(saved);
+    else router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
   }, [categorySlug, brandSlug, modelSlug, router, isSubmitted]);
 
   useEffect(() => {
@@ -80,7 +67,8 @@ export default function QuotePage() {
   }, []);
 
   useEffect(() => {
-    sessionStorage.setItem('sell_device_form_data', JSON.stringify(formData));
+    // the empty form of the first render must not overwrite what was saved
+    if (Object.values(formData).some(Boolean)) sessionStorage.setItem('sell_device_form_data', JSON.stringify(formData));
   }, [formData]);
 
   const handleInputChange = (e) => {
@@ -111,7 +99,8 @@ export default function QuotePage() {
 
   const validateForm = () => {
     const errors = {};
-    if (!formData.nameSurname.trim()) errors.nameSurname = 'Name & Surname is required';
+    if (formData.nameSurname.trim().length < 2) errors.nameSurname = 'Name & Surname is required';
+    else if (formData.nameSurname.trim().length > 80) errors.nameSurname = 'Name & Surname is too long';
     if (!formData.email.trim()) {
       errors.email = 'E-mail is required';
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
@@ -124,7 +113,8 @@ export default function QuotePage() {
     } else if (formData.trIdNumber.trim().length !== 11) {
       errors.trIdNumber = 'TR ID Number must be exactly 11 digits';
     }
-    if (!formData.address.trim()) errors.address = 'Address information is required';
+    if (formData.address.trim().length < 5) errors.address = 'Please enter your full address';
+    else if (formData.address.trim().length > 300) errors.address = 'Address cannot be longer than 300 characters';
     if (!formData.iban.trim()) {
       errors.iban = 'IBAN is required';
     } else {
@@ -163,9 +153,9 @@ export default function QuotePage() {
       fd.append('address', formData.address);
       fd.append('iban', formData.iban.replace(/\s+/g, ''));
 
-      const { imageFiles, videoFiles } = getSellMediaFiles();
-      imageFiles.forEach(file => fd.append('pictures', file));
-      videoFiles.forEach(file => fd.append('videos', file));
+      const { images, videos } = getSellMedia(brandSlug, modelSlug);
+      images.forEach(file => fd.append('pictures', file));
+      videos.forEach(file => fd.append('videos', file));
 
       await axiosInstance.post('/public/sell-device/submit', fd, {
         headers: {
@@ -174,8 +164,9 @@ export default function QuotePage() {
         },
       });
 
-      clearSellMediaFiles();
-      sessionStorage.removeItem('sell_device_info');
+      setSentMedia({ images: images.length, videos: videos.length });
+      clearSellMedia();
+      clearSellInfo();
       sessionStorage.removeItem('sell_device_form_data');
       setIsSubmitted(true);
     } catch (err) {
@@ -195,7 +186,8 @@ export default function QuotePage() {
 
   if (!deviceInfo) return null;
 
-  const mediaCount = deviceInfo.mediaCount || { images: 0, videos: 0 };
+  const media = getSellMedia(brandSlug, modelSlug);
+  const mediaCount = sentMedia || { images: media.images.length, videos: media.videos.length };
 
   return (
     <div className="bg-gray-50 min-h-screen">
@@ -437,6 +429,9 @@ export default function QuotePage() {
                     {mediaCount.images} Pics, {mediaCount.videos} Vids
                   </span>
                 </div>
+                {!isSubmitted && mediaCount.images + mediaCount.videos === 0 && (
+                  <p className="text-xs text-amber-700">No photos added. Go back to add them (they are cleared if the page is reloaded).</p>
+                )}
               </div>
             </div>
 

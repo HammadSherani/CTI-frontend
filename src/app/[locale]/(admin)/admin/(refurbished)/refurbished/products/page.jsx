@@ -76,9 +76,9 @@ export default function RefurbishedProductsPage() {
         headers: { Authorization: `Bearer ${token}` },
       });
       toast.success(`Product ${!old ? "activated" : "deactivated"}`);
-    } catch {
+    } catch (err) {
       setProducts((p) => p.map((x) => x._id === product._id ? { ...x, isActive: old } : x));
-      toast.error("Failed to toggle status");
+      toast.error(err.response?.data?.message || "Failed to toggle status");
     }
   };
 
@@ -89,8 +89,8 @@ export default function RefurbishedProductsPage() {
       });
       toast.success("Product deleted");
       fetchProducts();
-    } catch {
-      toast.error("Delete failed");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Delete failed");
     } finally {
       setConfirm(null);
     }

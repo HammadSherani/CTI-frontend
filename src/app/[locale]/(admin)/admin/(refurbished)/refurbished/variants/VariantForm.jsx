@@ -8,7 +8,7 @@ import { toast } from "react-toastify";
 import { useRouter } from '@/i18n/navigation';
 import Button from "@/components/partials/admin/ecom/myButton";
 
-export default function ProductForm({ mode, initialData }) {
+export default function VariantForm({ mode, initialData }) {
   const { token } = useSelector((s) => s.auth);
   const router = useRouter();
 
@@ -30,6 +30,22 @@ export default function ProductForm({ mode, initialData }) {
 
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  // variants already added for the chosen model (only one entry is kept per model)
+  const [existing, setExisting] = useState(null);
+
+  useEffect(() => {
+    setExisting(null);
+    if (!form.modelId || !token) return;
+    let active = true;
+    axiosInstance
+      .get(`/admin/refurbish/variants?modelId=${form.modelId}`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => { if (active) setExisting((r.data?.data || []).find((e) => e._id !== initialData?._id) || null); })
+      .catch(() => { }); // the server checks again when saving
+    return () => { active = false; };
+  }, [form.modelId, token, initialData?._id]);
+
+  // an entry being edited may itself be one of two older entries for the same model
+  const duplicate = existing && form.modelId !== (initialData?.modelId?._id || initialData?.modelId) ? existing : null;
 
   // Load categories
   useEffect(() => {
@@ -37,7 +53,7 @@ export default function ProductForm({ mode, initialData }) {
     axiosInstance
       .get("/admin/refurbish/categories", { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => setCategories(r.data?.data || []))
-      .catch(() => { });
+      .catch(() => toast.error("Failed to load categories"));
   }, [token]);
 
   // Load brands
@@ -46,25 +62,39 @@ export default function ProductForm({ mode, initialData }) {
     axiosInstance
       .get(`/admin/refurbish/brands?categoryId=${form.categoryId}`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => setBrands(r.data?.data || []))
-      .catch(() => { });
+      .catch(() => toast.error("Failed to load brands"));
   }, [form.categoryId, token]);
 
   // Load models
   useEffect(() => {
-    if (!form.brandId || !token) { setModels([]); return; }
+    if (!form.brandId || !form.categoryId || !token) { setModels([]); return; }
     axiosInstance
-      .get(`/admin/refurbish/models?brandId=${form.brandId}`, { headers: { Authorization: `Bearer ${token}` } })
+      .get(`/admin/refurbish/models?brandId=${form.brandId}&categoryId=${form.categoryId}`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => setModels(r.data?.data || []))
-      .catch(() => { });
-  }, [form.brandId, token]);
+      .catch(() => toast.error("Failed to load models"));
+  }, [form.brandId, form.categoryId, token]);
+
+  const splitValues = (text) => text.split(",").map((v) => v.trim()).filter(Boolean);
 
   const validate = () => {
     const e = {};
     if (!form.categoryId) e.categoryId = "Select a category";
     if (!form.brandId) e.brandId = "Select a brand";
     if (!form.modelId) e.modelId = "Select a model";
-    const validAttrs = form.attributes.filter((a) => a.key.trim() && a.values.trim());
-    if (validAttrs.length === 0) e.attributes = "Add at least one attribute with values";
+    const rows = form.attributes
+      .map((a) => ({ key: a.key.trim(), values: splitValues(a.values) }))
+      .filter((a) => a.key || a.values.length);
+    const twice = (list) => list.find((v, i) => list.findIndex((x) => x.toLowerCase() === v.toLowerCase()) !== i);
+    const noTitle = rows.find((a) => !a.key);
+    const noOptions = rows.find((a) => !a.values.length);
+    const repeatedOption = rows.map((a) => ({ key: a.key, value: twice(a.values) })).find((a) => a.value);
+    const repeatedTitle = twice(rows.map((a) => a.key));
+    if (!rows.length) e.attributes = "Add at least one variant with its options";
+    else if (noTitle) e.attributes = `Enter a variant title for the options "${noTitle.values.join(", ")}"`;
+    else if (noOptions) e.attributes = `Add at least one option for "${noOptions.key}"`;
+    else if (repeatedTitle) e.attributes = `The variant "${repeatedTitle}" is added twice`;
+    else if (repeatedOption) e.attributes = `"${repeatedOption.key}" has the option "${repeatedOption.value}" twice`;
+    if (duplicate) e.modelId = "Variants are already added for this model";
     return e;
   };
 
@@ -77,11 +107,8 @@ export default function ProductForm({ mode, initialData }) {
     try {
       // Parse values string into array (comma separated)
       const parsedAttributes = form.attributes
-        .filter(a => a.key.trim() && a.values.trim())
-        .map(a => ({
-          key: a.key.trim(),
-          values: a.values.split(',').map(v => v.trim()).filter(v => v)
-        }));
+        .map((a) => ({ key: a.key.trim(), values: splitValues(a.values) }))
+        .filter((a) => a.key || a.values.length);
 
       const payload = {
         categoryId: form.categoryId,
@@ -94,12 +121,12 @@ export default function ProductForm({ mode, initialData }) {
         await axiosInstance.post("/admin/refurbish/variants", payload, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        toast.success("Product created successfully");
+        toast.success("Variants added successfully");
       } else {
         await axiosInstance.put(`/admin/refurbish/variants/${initialData._id}`, payload, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        toast.success("Product updated successfully");
+        toast.success("Variants updated successfully");
       }
       router.push("/admin/refurbished/variants");
     } catch (err) {
@@ -120,14 +147,14 @@ export default function ProductForm({ mode, initialData }) {
   return (
     <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 min-h-screen">
       <div className="flex items-center gap-4 mb-8">
-        <button onClick={() => router.push("/admin/refurbished/products")} className="p-2 hover:bg-gray-100 rounded-xl transition">
+        <button type="button" onClick={() => router.push("/admin/refurbished/variants")} className="p-2 hover:bg-gray-100 rounded-xl transition">
           <Icon icon="mdi:arrow-left" className="w-6 h-6 text-gray-600" />
         </button>
         <div>
           <h1 className="text-3xl font-black text-gray-900">
-            {mode === "create" ? "Create Refurbished Product" : "Edit Refurbished Product"}
+            {mode === "create" ? "Add Model Variants" : "Edit Model Variants"}
           </h1>
-          <p className="text-gray-500 text-sm mt-1">Configure models and their available variants</p>
+          <p className="text-gray-500 text-sm mt-1">The options a customer chooses from when selling this model</p>
         </div>
       </div>
 
@@ -176,8 +203,21 @@ export default function ProductForm({ mode, initialData }) {
                   {models.map((m) => <option key={m._id} value={m._id}>{m.name}</option>)}
                 </select>
                 {errors.modelId && <p className="text-red-500 text-xs mt-1.5">{errors.modelId}</p>}
+                {form.brandId && models.length === 0 && <p className="text-gray-500 text-xs mt-1.5">No models for this brand in this category.</p>}
               </div>
             </div>
+            {duplicate && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 p-4 bg-amber-50 border border-amber-200 rounded-xl">
+                <p className="text-sm text-amber-800">Variants are already added for this model. Edit them to add more options.</p>
+                <button
+                  type="button"
+                  onClick={() => router.push(`/admin/refurbished/variants/edit/${duplicate._id}`)}
+                  className="px-4 py-2 text-sm font-medium text-white bg-amber-600 rounded-xl hover:bg-amber-700 transition"
+                >
+                  Edit existing variants
+                </button>
+              </div>
+            )}
           </div>
 
           <hr className="border-gray-100" />
@@ -238,18 +278,18 @@ export default function ProductForm({ mode, initialData }) {
           <div className="pt-6 flex gap-4 justify-end border-t border-gray-100">
             <button
               type="button"
-              onClick={() => router.push("/admin/refurbished/products")}
+              onClick={() => router.push("/admin/refurbished/variants")}
               className="px-6 py-2.5 text-sm font-medium bg-white text-gray-700 border border-gray-200 rounded-xl hover:bg-gray-50 transition"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || Boolean(duplicate)}
               className="px-6 py-2.5 text-sm font-medium text-white bg-primary-600 rounded-xl hover:bg-primary-700 disabled:opacity-60 transition flex items-center gap-2 shadow-sm"
             >
               {submitting && <Icon icon="mdi:loading" className="animate-spin w-4 h-4" />}
-              {mode === "create" ? "Create Configuration" : "Save Changes"}
+              {mode === "create" ? "Save Variants" : "Save Changes"}
             </button>
           </div>
         </form>

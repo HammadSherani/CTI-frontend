@@ -15,7 +15,7 @@ export default function Footer() {
       { label: "YouTube", url: "https://youtube.com", icon: "mdi:youtube" },
     ],
     services: [
-      { label: "Sell Old Phone", url: "/sell-old-phone" },
+      { label: "Sell Old Phone", url: "/sell-devices/phone" },
       { label: "Mobile Repair", url: "/mobile-repair" },
       { label: "Buy Refurbished", url: "/buy-refurbish-gadgets" },
       { label: "Sell Devices", url: "/sell-devices" },

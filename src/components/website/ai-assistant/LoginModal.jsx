@@ -67,7 +67,7 @@ function LoginModal({ isOpen, onClose, onSuccess }) {
   // the account exists but still has a step to finish: same pages as the website login
   const openVerifyEmail = ({ email, userId }) => {
     onClose();
-    router.push(`/auth/verify-email?email=${encodeURIComponent(email)}&userId=${userId}`);
+    router.push(`/auth/verify-otp?email=${encodeURIComponent(email)}&userId=${userId}`);
   };
 
   const onSubmit = async (data) => {

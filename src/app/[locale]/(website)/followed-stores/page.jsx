@@ -58,7 +58,7 @@ export default function FollowedStoresPage() {
         <div className="text-center py-20 bg-white rounded-2xl border border-gray-100 shadow-sm">
           <Icon icon="mdi:store-outline" className="w-16 h-16 text-gray-200 mx-auto mb-3" />
           <p className="font-bold text-gray-600">You do not follow any store yet</p>
-          <Link href="/products" className="inline-block mt-4 bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold px-6 py-2.5 rounded-xl">
+          <Link href="/product" className="inline-block mt-4 bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold px-6 py-2.5 rounded-xl">
             Browse products
           </Link>
         </div>

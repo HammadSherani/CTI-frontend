@@ -1,50 +1,44 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import VariantForm from "../../VariantForm";
+import React, { useState, useEffect } from "react";
+import { Icon } from "@iconify/react";
 import axiosInstance from "@/config/axiosInstance";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
-import { Icon } from "@iconify/react";
+import { useParams } from "next/navigation";
 import { useRouter } from '@/i18n/navigation';
+import VariantForm from "../../VariantForm";
 
-export default function EditProductPage({ params }) {
+export default function EditRefurbishedVariantPage() {
+  const { id } = useParams();
   const { token } = useSelector((s) => s.auth);
   const router = useRouter();
-  const [product, setProduct] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  // Note: in Next.js 13+ params is a promise in some cases or object, but here we can just read id.
-  const id = params?.id;
+  const [entry, setEntry] = useState(null);
 
   useEffect(() => {
     if (!token || !id) return;
+    let active = true;
 
     axiosInstance
-      .get(`/admin/refurbish/products/${id}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
-      .then((res) => {
-        setProduct(res.data.data);
-      })
+      .get(`/admin/refurbish/variants/${id}`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => { if (active) setEntry(res.data.data); })
       .catch((err) => {
-        toast.error("Failed to fetch product details");
-        router.push("/admin/refurbished/products");
-      })
-      .finally(() => {
-        setLoading(false);
+        if (!active) return;
+        toast.error(err.response?.data?.message || "Failed to load these variants");
+        router.push("/admin/refurbished/variants");
       });
+
+    return () => { active = false; };
   }, [id, token, router]);
 
-  if (loading) {
+  // the form takes its first values from the entry, so it is shown only for the matching one
+  if (!entry || entry._id !== id) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50/50">
+      <div className="flex items-center justify-center min-h-screen bg-gray-50">
         <Icon icon="mdi:loading" className="w-8 h-8 text-primary-600 animate-spin" />
       </div>
     );
   }
 
-  if (!product) return null;
-
-  return <VariantForm mode="edit" initialData={product} />;
+  return <VariantForm key={entry._id} mode="edit" initialData={entry} />;
 }
