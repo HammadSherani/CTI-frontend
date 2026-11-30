@@ -13,6 +13,7 @@ import { toast } from "react-toastify";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from '@/i18n/navigation';
 import { setAuth } from "@/store/auth";
+import { updateFCMToken } from "@/utils/fcm";
 
 const schema = yup.object().shape({
   otp: yup
@@ -200,8 +201,13 @@ function OtpVerification() {
         })
       );
 
-      if (user?.role === "customer") {
-        await updateFCMToken(resData.token);
+      if (userData.role === "customer") {
+        // push notifications are an extra: a failure must not stop the sign-in
+        try {
+          await updateFCMToken(resData.token);
+        } catch (fcmError) {
+          console.error("FCM update failed", fcmError);
+        }
       }
 
       console.log(userData, 'userData')

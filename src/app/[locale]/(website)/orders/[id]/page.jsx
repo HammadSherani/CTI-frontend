@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { isRealTrackingUrl } from '@/helper/trackingUrl';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Link ,useRouter} from '@/i18n/navigation';
 import { Icon } from '@iconify/react';
@@ -541,7 +542,7 @@ export default function OrderDetailPage() {
       const { data } = await axiosInstance.put(cancelUrl, {}, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (data.success) { toast.success('Order cancelled'); fetchOrder(); }
+      if (data.success) { toast.success(data.message || 'Order cancelled'); fetchOrder(); }
       else toast.error(data.message);
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to cancel order');
@@ -761,7 +762,7 @@ export default function OrderDetailPage() {
                     <span className="font-mono font-bold text-violet-700 text-xs">{shipment.trackingNumber}</span>
                   </div>
                 )}
-                {shipment.trackingUrl && (
+                {isRealTrackingUrl(shipment.trackingUrl) && (
                   <a href={shipment.trackingUrl} target="_blank" rel="noopener noreferrer"
                     className="w-full flex items-center justify-center gap-2 bg-cyan-50 hover:bg-cyan-100 text-cyan-700 text-xs font-bold py-2.5 rounded-xl transition-colors">
                     <Icon icon="mdi:map-search-outline" className="w-4 h-4" /> Track My Shipment
@@ -909,6 +910,12 @@ export default function OrderDetailPage() {
                           {' · '}
                           {formatCurrency(ret.price ?? ret.items?.reduce((sum, i) => sum + i.price * i.quantity, 0) ?? 0)}
                         </p>
+                        {ret.returnStatus === 'rejected' && ret.rejectionReason && (
+                          <p className="text-xs font-semibold">Reason: {ret.rejectionReason}</p>
+                        )}
+                        {ret.returnStatus === 'approved' && ret.paymentStatus && (
+                          <p className="text-xs font-semibold">{ret.paymentStatus === 'REFUNDED' ? 'Refund sent to your card' : 'Your refund is being processed'}</p>
+                        )}
                       </div>
                     );
                   })}

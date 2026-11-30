@@ -5,17 +5,11 @@ import { useRouter } from '@/i18n/navigation';
 import { useParams } from 'next/navigation';
 import { Icon } from '@iconify/react';
 import Breadcrumb from '@/components/ui/Breadcrumb';
-import { readSellInfo, getSellMedia, setSellMedia } from '@/helper/sellDevice';
-
-const STEP_ITEMS = [
-  { id: 1, name: 'Brand' },
-  { id: 2, name: 'Model' },
-  { id: 3, name: 'Variants' },
-  { id: 4, name: 'Condition' },
-  { id: 5, name: 'Upload Media' },
-  { id: 6, name: 'Quote' },
-  { id: 7, name: 'Booking' },
-];
+import SellSteps from '@/components/website/sell/SellSteps';
+import { getSellMedia, setSellMedia } from '@/helper/sellDevice';
+import { MEDIA_RULES, mediaProblem } from '@/helper/sellSteps';
+import useSellStep from '@/hooks/useSellStep';
+import SellStepStatus from '@/components/website/sell/SellStepStatus';
 
 const toPreview = (file) => ({
   name: file.name,
@@ -27,26 +21,18 @@ const toPreview = (file) => ({
 export default function UploadMediaPage() {
   const router = useRouter();
   const { categorySlug, brandSlug, modelSlug } = useParams();
-  const [deviceInfo, setDeviceInfo] = useState(null);
+  const { config, info: deviceInfo, failed, retry } = useSellStep(5);
   const [images, setImages] = useState([]);   // preview objects: { name, size, preview, file }
   const [videos, setVideos] = useState([]);   // preview objects: { name, size, file }
   const [errorMsg, setErrorMsg] = useState('');
 
-  const modelName = modelSlug?.replace(/-/g, ' ');
+  const modelName = config?.model.name || modelSlug?.replace(/-/g, ' ');
 
   useEffect(() => {
-    if (!brandSlug || !modelSlug) return;
-
-    const saved = readSellInfo(brandSlug, modelSlug);
-    if (!saved) {
-      router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
-      return;
-    }
     const kept = getSellMedia(brandSlug, modelSlug);
-    setDeviceInfo(saved);
     setImages(kept.images.map(toPreview));
     setVideos(kept.videos.map(toPreview));
-  }, [brandSlug, modelSlug, categorySlug, router]);
+  }, [brandSlug, modelSlug]);
 
   const keep = (nextImages, nextVideos) => {
     setImages(nextImages);
@@ -58,15 +44,9 @@ export default function UploadMediaPage() {
   const addFiles = (e, kind) => {
     const files = Array.from(e.target.files);
     e.target.value = ''; // the same file can be chosen again after removing it
-    const { list, max, maxSize, label } = kind === 'image'
-      ? { list: images, max: 10, maxSize: 10, label: 'pictures' }
-      : { list: videos, max: 3, maxSize: 30, label: 'videos' };
-
-    const wrong = files.find(f => !f.type.startsWith(`${kind}/`));
-    const big = files.find(f => f.size > maxSize * 1024 * 1024);
-    const problem = (list.length + files.length > max && `You can upload a maximum of ${max} ${label}.`)
-      || (wrong && `"${wrong.name}" is not ${kind === 'image' ? 'a picture' : 'a video'}.`)
-      || (big && `"${big.name}" is larger than ${maxSize}MB.`);
+    if (!files.length) return;
+    const list = kind === 'image' ? images : videos;
+    const problem = mediaProblem(kind, list.map(item => item.file), files);
     setErrorMsg(problem || '');
     if (problem) return;
 
@@ -77,14 +57,18 @@ export default function UploadMediaPage() {
 
   const handleImageUpload = (e) => addFiles(e, 'image');
   const handleVideoUpload = (e) => addFiles(e, 'video');
-  const removeImage = (index) => keep(images.filter((_, i) => i !== index), videos);
-  const removeVideo = (index) => keep(images, videos.filter((_, i) => i !== index));
+  const removeImage = (index) => { setErrorMsg(''); keep(images.filter((_, i) => i !== index), videos); };
+  const removeVideo = (index) => { setErrorMsg(''); keep(images, videos.filter((_, i) => i !== index)); };
 
   const handleNext = () => {
+    if (!images.length) {
+      setErrorMsg('Please add at least one photo of your device.');
+      return;
+    }
     router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}/quote`);
   };
 
-  if (!deviceInfo) return null;
+  if (!config || !deviceInfo) return <SellStepStatus failed={failed} retry={retry} />;
 
   return (
     <div className="bg-gray-50 min-h-screen">
@@ -94,39 +78,7 @@ export default function UploadMediaPage() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
-        {/* Step Indicator (7 Steps) */}
-        <div className="max-w-4xl mx-auto mb-12">
-          <div className="flex items-center justify-between text-xs font-bold text-gray-400 uppercase tracking-wider overflow-x-auto py-2">
-            {STEP_ITEMS.map((step, idx) => (
-              <React.Fragment key={step.id}>
-                <button
-                  onClick={() => {
-                    if (step.id === 1) router.push(`/sell-devices/${categorySlug}/brands`);
-                    if (step.id === 2) router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}`);
-                    if (step.id === 3) router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
-                    if (step.id === 4) router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}/condition`);
-                  }}
-                  disabled={step.id > 5}
-                  className={`flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
-                    step.id === 5 ? 'text-primary-600' : step.id < 5 ? 'text-primary-500 hover:text-primary-600' : 'text-gray-400'
-                  }`}
-                >
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${
-                    step.id === 5 ? 'bg-primary-600 text-white' : step.id < 5 ? 'bg-primary-100 text-primary-600' : 'bg-gray-200 text-gray-500'
-                  }`}>
-                    {step.id < 5 ? '✓' : step.id}
-                  </span>
-                  {step.name}
-                </button>
-                {idx < STEP_ITEMS.length - 1 && (
-                  <div className={`h-[2px] flex-1 min-w-[20px] mx-2 transition-colors ${
-                    step.id < 5 ? 'bg-primary-600' : 'bg-gray-200'
-                  }`}></div>
-                )}
-              </React.Fragment>
-            ))}
-          </div>
-        </div>
+        <SellSteps current={5} />
 
         {/* Two Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
@@ -157,7 +109,7 @@ export default function UploadMediaPage() {
                 {/* Pictures Upload Section */}
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <span className="font-extrabold text-gray-800 text-base">Pictures</span>
+                    <span className="font-extrabold text-gray-800 text-base">Pictures <span className="text-red-500">*</span></span>
                     <span className="text-xs font-bold text-gray-400 bg-gray-50 px-2.5 py-1 rounded-full">
                       {images.length} / 10 Max
                     </span>
@@ -166,7 +118,7 @@ export default function UploadMediaPage() {
                   <label className="border-2 border-dashed border-gray-200 hover:border-primary-500 rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer transition-all hover:bg-primary-50/10 group">
                     <input 
                       type="file" 
-                      accept="image/*" 
+                      accept={MEDIA_RULES.image.types.join(',')} 
                       multiple 
                       onChange={handleImageUpload} 
                       className="hidden" 
@@ -174,7 +126,7 @@ export default function UploadMediaPage() {
                     />
                     <Icon icon="lucide:camera" className="text-gray-400 group-hover:text-primary-600 text-3xl mb-2 transition" />
                     <span className="text-sm font-bold text-gray-700">Upload Pictures</span>
-                    <span className="text-xs text-gray-400 mt-1">PNG, JPG up to 10MB</span>
+                    <span className="text-xs text-gray-400 mt-1">{MEDIA_RULES.image.formats}, up to {MEDIA_RULES.image.maxSize}MB each</span>
                   </label>
 
                   {/* Images Preview list */}
@@ -185,7 +137,8 @@ export default function UploadMediaPage() {
                         <button
                           type="button"
                           onClick={() => removeImage(idx)}
-                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition opacity-0 group-hover:opacity-100"
+                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition"
+                          aria-label={`Remove ${img.name}`}
                         >
                           <Icon icon="lucide:x" className="text-xs" />
                         </button>
@@ -197,7 +150,7 @@ export default function UploadMediaPage() {
                 {/* Videos Upload Section */}
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <span className="font-extrabold text-gray-800 text-base">Videos</span>
+                    <span className="font-extrabold text-gray-800 text-base">Videos <span className="text-gray-400 text-xs font-semibold">(optional)</span></span>
                     <span className="text-xs font-bold text-gray-400 bg-gray-50 px-2.5 py-1 rounded-full">
                       {videos.length} / 3 Max
                     </span>
@@ -206,7 +159,7 @@ export default function UploadMediaPage() {
                   <label className="border-2 border-dashed border-gray-200 hover:border-primary-500 rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer transition-all hover:bg-primary-50/10 group">
                     <input 
                       type="file" 
-                      accept="video/*" 
+                      accept={MEDIA_RULES.video.types.join(',')} 
                       multiple 
                       onChange={handleVideoUpload} 
                       className="hidden" 
@@ -214,7 +167,7 @@ export default function UploadMediaPage() {
                     />
                     <Icon icon="lucide:video" className="text-gray-400 group-hover:text-primary-600 text-3xl mb-2 transition" />
                     <span className="text-sm font-bold text-gray-700">Upload Videos</span>
-                    <span className="text-xs text-gray-400 mt-1">MP4, MOV up to 30MB</span>
+                    <span className="text-xs text-gray-400 mt-1">{MEDIA_RULES.video.formats}, up to {MEDIA_RULES.video.maxSize}MB each</span>
                   </label>
 
                   {/* Videos Preview list */}
@@ -240,6 +193,10 @@ export default function UploadMediaPage() {
 
               </div>
 
+              {!images.length && (
+                <p className="text-sm text-amber-700 font-semibold">Add at least one clear photo of your device to continue.</p>
+              )}
+
               {/* Next step button */}
               <div className="flex items-center justify-between pt-6 border-t border-gray-100">
                 <button
@@ -251,7 +208,8 @@ export default function UploadMediaPage() {
                 </button>
                 <button
                   onClick={handleNext}
-                  className="bg-primary-600 hover:bg-primary-700 text-white font-extrabold py-3 px-8 rounded-2xl transition shadow-md hover:shadow-lg cursor-pointer flex items-center gap-2"
+                  disabled={!images.length}
+                  className="bg-primary-600 hover:bg-primary-700 text-white font-extrabold py-3 px-8 rounded-2xl transition shadow-md hover:shadow-lg cursor-pointer flex items-center gap-2 disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none disabled:cursor-not-allowed"
                 >
                   <span>Get Quote</span>
                   <Icon icon="lucide:arrow-right" />

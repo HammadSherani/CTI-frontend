@@ -5,99 +5,48 @@ import { useRouter } from '@/i18n/navigation';
 import { useParams } from 'next/navigation';
 import { Icon } from '@iconify/react';
 import Breadcrumb from '@/components/ui/Breadcrumb';
-import axiosInstance from '@/config/axiosInstance';
-import { toast } from 'react-toastify';
-import { readSellInfo, writeSellInfo, syncSellInfo } from '@/helper/sellDevice';
-
-const STEP_ITEMS = [
-  { id: 1, name: 'Brand' },
-  { id: 2, name: 'Model' },
-  { id: 3, name: 'Variants' },
-  { id: 4, name: 'Condition' },
-  { id: 5, name: 'Upload Media' },
-  { id: 6, name: 'Quote' },
-  { id: 7, name: 'Booking' },
-];
+import SellSteps from '@/components/website/sell/SellSteps';
+import useSellStep from '@/hooks/useSellStep';
+import SellStepStatus from '@/components/website/sell/SellStepStatus';
 
 export default function ConditionQuestionsPage() {
   const router = useRouter();
   const { categorySlug, brandSlug, modelSlug } = useParams();
-  const [deviceInfo, setDeviceInfo] = useState(null);
-  const [questions, setQuestions] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
-  const [answers, setAnswers] = useState({});
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const { config, info: deviceInfo, updateInfo, failed, retry } = useSellStep(4);
+  const [chosenIdx, setChosenIdx] = useState(null); // the question the customer moved to
 
-  const modelName = modelSlug?.replace(/-/g, ' ');
+  const modelName = config?.model.name || modelSlug?.replace(/-/g, ' ');
+  const questions = config?.categoryQuestions || [];
+  const answers = deviceInfo?.answers || {};
+  // opens at the first unanswered question, or at the last one when coming back
+  const firstOpen = questions.findIndex((q) => !answers[q.questionText]);
+  const [startIdx, setStartIdx] = useState(null);
+  if (config && startIdx === null) setStartIdx(firstOpen === -1 ? Math.max(questions.length - 1, 0) : firstOpen);
+  const currentQuestionIdx = chosenIdx ?? startIdx ?? 0;
+  const setCurrentQuestionIdx = setChosenIdx;
 
-  useEffect(() => {
-    if (!brandSlug || !modelSlug) return;
-
-    const toOptions = () => router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
-    if (!readSellInfo(brandSlug, modelSlug)) { toOptions(); return; }
-
-    axiosInstance.get(`/public/sell-device/config/${brandSlug}/${modelSlug}`)
-      .then(res => {
-        const config = res.data.data;
-        const info = syncSellInfo(config, { categorySlug, brandSlug, modelSlug });
-        if (info.selectedVariants.length < config.variants.length) { toOptions(); return; }
-        setDeviceInfo(info);
-        setAnswers(info.answers);
-        setQuestions(config.categoryQuestions);
-        setCurrentQuestionIdx(0);
-        setLoading(false);
-      })
-      .catch(err => {
-        console.error(err);
-        toast.error(err.response?.data?.message || "Failed to load the condition questions.");
-        setFailed(true);
-        setLoading(false);
-      });
-  }, [brandSlug, modelSlug, categorySlug, router, attempt]);
+  const toStep = (path = '') => router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}${path}`);
 
   const handleOptionSelect = (questionText, optionVal) => {
-    const newAnswers = { ...answers, [questionText]: optionVal };
-    setAnswers(newAnswers);
-
-    if (deviceInfo) {
-      const updated = { ...deviceInfo, answers: newAnswers };
-      setDeviceInfo(updated);
-      writeSellInfo(updated);
-    }
+    updateInfo({ ...deviceInfo, answers: { ...answers, [questionText]: optionVal } });
   };
 
   const handlePreviousQuestion = () => {
-    if (currentQuestionIdx > 0) {
-      setCurrentQuestionIdx(currentQuestionIdx - 1);
-    } else {
-      router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
-    }
+    if (currentQuestionIdx > 0) setCurrentQuestionIdx(currentQuestionIdx - 1);
+    else toStep();
   };
 
-  // without the questions the request cannot be sent, so offer to load them again
-  if (failed) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-gray-50 px-4 text-center">
-        <p className="text-gray-700 font-semibold">The condition questions could not be loaded.</p>
-        <button
-          onClick={() => { setFailed(false); setLoading(true); setAttempt(a => a + 1); }}
-          className="px-6 py-3 bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-xl transition-colors"
-        >
-          Try Again
-        </button>
-      </div>
-    );
-  }
+  const handleNextQuestion = () => {
+    if (currentQuestionIdx < questions.length - 1) {
+      setCurrentQuestionIdx(currentQuestionIdx + 1);
+      return;
+    }
+    const open = questions.findIndex((q) => !answers[q.questionText]);
+    if (open >= 0) setCurrentQuestionIdx(open);
+    else toStep('/upload-media');
+  };
 
-  if (loading || !deviceInfo) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <Icon icon="mdi:loading" className="w-8 h-8 text-primary-600 animate-spin" />
-      </div>
-    );
-  }
+  if (!config || !deviceInfo) return <SellStepStatus failed={failed} retry={retry} />;
 
   const hasQuestions = questions && questions.length > 0;
   const currentQuestion = hasQuestions ? questions[currentQuestionIdx] : null;
@@ -110,35 +59,7 @@ export default function ConditionQuestionsPage() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
-        {/* Step Indicator */}
-        <div className="max-w-4xl mx-auto mb-12">
-          <div className="flex items-center justify-between text-xs font-bold text-gray-400 uppercase tracking-wider overflow-x-auto py-2">
-            {STEP_ITEMS.map((step, idx) => (
-              <React.Fragment key={step.id}>
-                <button
-                  onClick={() => {
-                    if (step.id === 1) router.push(`/sell-devices/${categorySlug}/brands`);
-                    if (step.id === 2) router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}`);
-                    if (step.id === 3) router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
-                  }}
-                  disabled={step.id > 4}
-                  className={`flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${step.id === 4 ? 'text-primary-600' : step.id < 4 ? 'text-primary-500 hover:text-primary-600' : 'text-gray-400'
-                    }`}
-                >
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${step.id === 4 ? 'bg-primary-600 text-white' : step.id < 4 ? 'bg-primary-100 text-primary-600' : 'bg-gray-200 text-gray-500'
-                    }`}>
-                    {step.id < 4 ? '✓' : step.id}
-                  </span>
-                  {step.name}
-                </button>
-                {idx < STEP_ITEMS.length - 1 && (
-                  <div className={`h-[2px] flex-1 min-w-[20px] mx-2 transition-colors ${step.id < 4 ? 'bg-primary-600' : 'bg-gray-200'
-                    }`}></div>
-                )}
-              </React.Fragment>
-            ))}
-          </div>
-        </div>
+        <SellSteps current={4} />
 
         {/* Two Column Layout or Empty State */}
         {!hasQuestions ? (
@@ -224,13 +145,7 @@ export default function ConditionQuestionsPage() {
                 </button>
                 <button
                   disabled={!answers[currentQuestion.questionText]}
-                  onClick={() => {
-                    if (currentQuestionIdx < questions.length - 1) {
-                      setCurrentQuestionIdx(currentQuestionIdx + 1);
-                    } else {
-                      router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}/upload-media`);
-                    }
-                  }}
+                  onClick={handleNextQuestion}
                   className={`flex items-center gap-2 px-8 py-3 rounded-xl font-bold shadow-xs transition-all duration-200 ${answers[currentQuestion.questionText]
                       ? 'bg-primary-600 text-white hover:bg-primary-700 hover:shadow-md hover:-translate-y-0.5'
                       : 'bg-gray-100 text-gray-400 cursor-not-allowed'
@@ -254,7 +169,11 @@ export default function ConditionQuestionsPage() {
                     const ans = answers[q.questionText];
                     const isCurrent = idx === currentQuestionIdx;
                     return (
-                      <div key={idx} className={`relative pl-4 border-l-2 py-1 ${ans ? 'border-primary-500' : isCurrent ? 'border-gray-300' : 'border-gray-100'
+                      <div
+                        key={idx}
+                        // an answered question can be opened again from here
+                        onClick={() => (ans || idx < currentQuestionIdx) && setCurrentQuestionIdx(idx)}
+                        className={`relative pl-4 border-l-2 py-1 ${ans || idx < currentQuestionIdx ? 'cursor-pointer' : ''} ${ans ? 'border-primary-500' : isCurrent ? 'border-gray-300' : 'border-gray-100'
                         }`}>
                         <p className={`text-xs font-semibold ${ans ? 'text-gray-900' : isCurrent ? 'text-gray-600' : 'text-gray-400'}`}>
                           {q.questionText}

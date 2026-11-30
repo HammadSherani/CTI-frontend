@@ -5,30 +5,23 @@ import { useRouter } from '@/i18n/navigation';
 import { useParams } from 'next/navigation';
 import { Icon } from '@iconify/react';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import SellSteps from '@/components/website/sell/SellSteps';
+import SellStepStatus from '@/components/website/sell/SellStepStatus';
+import useSellStep from '@/hooks/useSellStep';
+import { sellFieldProblem } from '@/helper/sellSteps';
 import { useSelector } from 'react-redux';
 import axiosInstance from '@/config/axiosInstance';
 import { toast } from 'react-toastify';
-import { readSellInfo, clearSellInfo, getSellMedia, clearSellMedia } from '@/helper/sellDevice';
+import { clearSellInfo, getSellMedia, clearSellMedia } from '@/helper/sellDevice';
 import PhoneInput from '@/components/common/PhoneInput';
 import { compactPhone } from '@/helper/phone';
-import { validatePhone } from '@/helper/sellerProfileRules';
-
-const STEP_ITEMS = [
-  { id: 1, name: 'Brand' },
-  { id: 2, name: 'Model' },
-  { id: 3, name: 'Variants' },
-  { id: 4, name: 'Condition' },
-  { id: 5, name: 'Upload Media' },
-  { id: 6, name: 'Quote' },
-  { id: 7, name: 'Booking' },
-];
 
 export default function QuotePage() {
   const router = useRouter();
   const { categorySlug, brandSlug, modelSlug } = useParams();
   const { token } = useSelector((state) => state.auth);
 
-  const [deviceInfo, setDeviceInfo] = useState(null);
+  const { config, info: deviceInfo, failed, retry } = useSellStep(6);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [sentMedia, setSentMedia] = useState(null); // counts shown after the files have been sent
@@ -43,16 +36,7 @@ export default function QuotePage() {
   });
   const [formErrors, setFormErrors] = useState({});
 
-  const modelName = modelSlug?.replace(/-/g, ' ');
-
-  useEffect(() => {
-    if (isSubmitted) return;
-    if (!brandSlug || !modelSlug) return;
-    
-    const saved = readSellInfo(brandSlug, modelSlug);
-    if (saved) setDeviceInfo(saved);
-    else router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
-  }, [categorySlug, brandSlug, modelSlug, router, isSubmitted]);
+  const modelName = config?.model.name || modelSlug?.replace(/-/g, ' ');
 
   useEffect(() => {
     const savedForm = sessionStorage.getItem('sell_device_form_data');
@@ -97,37 +81,22 @@ export default function QuotePage() {
     }
   };
 
+  // a field is checked when the customer leaves it, and all of them when sending
+  const handleBlur = (e) => {
+    const { name, value } = e.target;
+    if (value) setFormErrors(prev => ({ ...prev, [name]: sellFieldProblem(name, value) }));
+  };
+
   const validateForm = () => {
     const errors = {};
-    if (formData.nameSurname.trim().length < 2) errors.nameSurname = 'Name & Surname is required';
-    else if (formData.nameSurname.trim().length > 80) errors.nameSurname = 'Name & Surname is too long';
-    if (!formData.email.trim()) {
-      errors.email = 'E-mail is required';
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      errors.email = 'Please enter a valid e-mail';
+    for (const name of Object.keys(formData)) {
+      const problem = sellFieldProblem(name, formData[name]);
+      if (problem) errors[name] = problem;
     }
-    const telephoneProblem = validatePhone(formData.telephone);
-    if (telephoneProblem) errors.telephone = telephoneProblem;
-    if (!formData.trIdNumber.trim()) {
-      errors.trIdNumber = 'TR ID Number is required';
-    } else if (formData.trIdNumber.trim().length !== 11) {
-      errors.trIdNumber = 'TR ID Number must be exactly 11 digits';
-    }
-    if (formData.address.trim().length < 5) errors.address = 'Please enter your full address';
-    else if (formData.address.trim().length > 300) errors.address = 'Address cannot be longer than 300 characters';
-    if (!formData.iban.trim()) {
-      errors.iban = 'IBAN is required';
-    } else {
-      const rawIban = formData.iban.replace(/\s+/g, '');
-      if (!rawIban.toUpperCase().startsWith('TR')) {
-        errors.iban = 'IBAN must start with TR';
-      } else if (rawIban.length !== 26) {
-        errors.iban = 'IBAN must be exactly 26 characters';
-      }
-    }
-
     setFormErrors(errors);
-    return Object.keys(errors).length === 0;
+    const first = Object.keys(errors)[0];
+    if (first) document.querySelector(`[name="${first}"]`)?.focus();
+    return !first;
   };
 
   const submitDataToBackend = async () => {
@@ -146,8 +115,8 @@ export default function QuotePage() {
       }));
       fd.append('questionAnswers', JSON.stringify(questionAnswers));
 
-      fd.append('name', formData.nameSurname);
-      fd.append('email', formData.email);
+      fd.append('name', formData.nameSurname.trim());
+      fd.append('email', formData.email.trim());
       fd.append('phone', compactPhone(formData.telephone));
       fd.append('trIdNumber', formData.trIdNumber);
       fd.append('address', formData.address);
@@ -179,12 +148,12 @@ export default function QuotePage() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (validateForm()) {
+    if (!submitting && validateForm()) {
       submitDataToBackend();
     }
   };
 
-  if (!deviceInfo) return null;
+  if (!config || !deviceInfo) return <SellStepStatus failed={failed} retry={retry} />;
 
   const media = getSellMedia(brandSlug, modelSlug);
   const mediaCount = sentMedia || { images: media.images.length, videos: media.videos.length };
@@ -197,51 +166,18 @@ export default function QuotePage() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
-        {/* Step Indicator (7 Steps) */}
-        <div className="max-w-4xl mx-auto mb-12">
-          <div className="flex items-center justify-between text-xs font-bold text-gray-400 uppercase tracking-wider overflow-x-auto py-2">
-            {STEP_ITEMS.map((step, idx) => {
-              const isActive = isSubmitted ? step.id === 7 : step.id === 6;
-              const isCompleted = step.id < (isSubmitted ? 7 : 6);
-              return (
-                <React.Fragment key={step.id}>
-                  <button
-                    onClick={() => {
-                      if (step.id === 1) router.push(`/sell-devices/${categorySlug}/brands`);
-                      if (step.id === 2) router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}`);
-                      if (step.id === 3) router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}`);
-                      if (step.id === 4) router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}/condition`);
-                      if (step.id === 5) router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}/upload-media`);
-                    }}
-                    disabled={step.id > (isSubmitted ? 7 : 6)}
-                    className={`flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${isActive ? 'text-primary-600' : isCompleted ? 'text-primary-500 hover:text-primary-600' : 'text-gray-400'
-                      }`}
-                  >
-                    <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${isActive ? 'bg-primary-600 text-white' : isCompleted ? 'bg-primary-100 text-primary-600' : 'bg-gray-200 text-gray-500'
-                      }`}>
-                      {isCompleted ? '✓' : step.id}
-                    </span>
-                    {step.name}
-                  </button>
-                  {idx < STEP_ITEMS.length - 1 && (
-                    <div className={`h-[2px] flex-1 min-w-[20px] mx-2 transition-colors ${isCompleted ? 'bg-primary-600' : 'bg-gray-200'
-                      }`}></div>
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </div>
-        </div>
+        <SellSteps current={isSubmitted ? 7 : 6} disabled={submitting} />
 
         {/* Back Button */}
         {!isSubmitted && (
           <div className="mb-6">
             <button
               onClick={() => router.push(`/sell-devices/${categorySlug}/brands/${brandSlug}/${modelSlug}/upload-media`)}
-              className="flex items-center gap-2 text-primary-600 hover:text-primary-700 font-bold transition text-sm cursor-pointer"
+              disabled={submitting}
+              className="disabled:opacity-50 flex items-center gap-2 text-primary-600 hover:text-primary-700 font-bold transition text-sm cursor-pointer"
             >
               <Icon icon="lucide:chevron-left" />
-              <span>Back</span>
+              <span>Previous Step</span>
             </button>
           </div>
         )}
@@ -258,7 +194,7 @@ export default function QuotePage() {
                   <p className="text-gray-500 text-sm mt-1">Please provide your details below. Our technicians will inspect your device details and get back to you with our customized quote.</p>
                 </div>
 
-                <form onSubmit={handleSubmit} className="space-y-5">
+                <form onSubmit={handleSubmit} onBlur={handleBlur} noValidate className="space-y-5">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     {/* Name Surname */}
                     <div className="space-y-1.5 text-left">
@@ -266,6 +202,7 @@ export default function QuotePage() {
                       <input
                         type="text"
                         name="nameSurname"
+                        maxLength={80}
                         value={formData.nameSurname}
                         onChange={handleInputChange}
                         placeholder="John Doe"
@@ -280,6 +217,7 @@ export default function QuotePage() {
                       <input
                         type="email"
                         name="email"
+                        maxLength={120}
                         value={formData.email}
                         onChange={handleInputChange}
                         placeholder="example@mail.com"
@@ -324,6 +262,7 @@ export default function QuotePage() {
                     <label className="text-xs font-bold text-gray-700 block">Address *</label>
                     <textarea
                       name="address"
+                      maxLength={300}
                       rows={3}
                       value={formData.address}
                       onChange={handleInputChange}

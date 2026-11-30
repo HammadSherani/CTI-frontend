@@ -42,6 +42,10 @@ function ReturnDetailModal({ returnRequest, onClose, onActionSuccess }) {
   const run = async (fn) => {
     setSubmitting(true);
     try { await fn(); }
+    catch (err) {
+      toast.error(err.response?.data?.message || "The action failed. Please try again.");
+      onActionSuccess();
+    }
     finally { setSubmitting(false); }
   };
 
@@ -55,12 +59,17 @@ function ReturnDetailModal({ returnRequest, onClose, onActionSuccess }) {
   });
 
   const handleApprove = () => run(async () => {
+    if (!window.confirm("Approve this return and refund the customer? This cannot be undone.")) return;
     const { data } = await axiosInstance.post(
       "/admin/refurbish/returns/approve",
       { returnId: returnRequest._id, adminNotes },
       { headers: { Authorization: `Bearer ${token}` } }
     );
-    if (data.success) { toast.success("Return approved & refund initiated"); onActionSuccess(); onClose(); }
+    if (data.success) {
+      // the money may not have gone back automatically: then say so
+      (data.refunded > 0 ? toast.success : toast.warn)(data.message || "Return approved");
+      onActionSuccess(); onClose();
+    }
   });
 
   const handleReject = async (e) => {
@@ -104,7 +113,7 @@ function ReturnDetailModal({ returnRequest, onClose, onActionSuccess }) {
             <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4">
               <p className="font-bold text-gray-400 uppercase tracking-wider text-[10px] mb-2">Customer</p>
               <p className="font-bold text-gray-800 text-sm">
-                {returnRequest.customerId?.firstName} {returnRequest.customerId?.lastName}
+                {returnRequest.customerId?.name || returnRequest.customerName}
               </p>
               <p className="text-gray-500 mt-0.5">{returnRequest.customerId?.email}</p>
               {returnRequest.customerId?.phone && (
@@ -156,6 +165,19 @@ function ReturnDetailModal({ returnRequest, onClose, onActionSuccess }) {
               </table>
             </div>
           </div>
+
+          {returnRequest.images?.length > 0 && (
+            <div>
+              <p className="font-bold text-gray-400 uppercase tracking-wider text-[10px] mb-2">Customer Photos</p>
+              <div className="flex flex-wrap gap-2">
+                {returnRequest.images.map((url, i) => (
+                  <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="block w-20 h-20 rounded-xl overflow-hidden border border-gray-200">
+                    <img src={url} alt={`Return photo ${i + 1}`} className="w-full h-full object-cover" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Admin notes */}
           <div>
@@ -363,7 +385,7 @@ export default function RefurbishedReturnsPage() {
       accessor: (row) => (
         <div>
           <p className="font-bold text-gray-800 text-xs">
-            {row.customerId?.firstName} {row.customerId?.lastName}
+            {row.customerId?.name || row.customerName}
           </p>
           <p className="text-[10px] text-gray-400">{row.customerId?.email}</p>
         </div>
@@ -411,11 +433,11 @@ export default function RefurbishedReturnsPage() {
   ];
 
   const cards = [
-    { title: "Total Returns", count: summary.total, icon: "solar:refresh-circle-linear", color: "border-l-4 border-l-blue-500" },
-    { title: "Requested", count: summary.requested, icon: "solar:clock-circle-linear", color: "border-l-4 border-l-orange-500" },
-    { title: "Shipped Back", count: summary.shipped, icon: "solar:delivery-linear", color: "border-l-4 border-l-violet-500" },
-    { title: "Approved / Refunded", count: summary.approved, icon: "solar:check-circle-linear", color: "border-l-4 border-l-emerald-500" },
-    { title: "Rejected Requests", count: summary.rejected, icon: "solar:close-circle-linear", color: "border-l-4 border-l-red-500" },
+    { label: "Total Returns", value: summary.total || 0, icon: "solar:refresh-circle-linear", color: "#3b82f6" },
+    { label: "Requested", value: summary.requested || 0, icon: "solar:clock-circle-linear", color: "#f97316" },
+    { label: "Shipped Back", value: summary.shipped || 0, icon: "solar:delivery-linear", color: "#8b5cf6" },
+    { label: "Approved", value: summary.approved || 0, icon: "solar:check-circle-linear", color: "#10b981" },
+    { label: "Rejected", value: summary.rejected || 0, icon: "solar:close-circle-linear", color: "#ef4444" },
   ];
 
   return (
@@ -429,12 +451,12 @@ export default function RefurbishedReturnsPage() {
       </div>
 
       {/* Summary Cards */}
-      <SummaryCards cards={cards} />
+      <SummaryCards data={cards} />
 
       {/* Filters Row */}
       <div className="bg-white rounded-2xl border border-gray-100 p-4 shadow-sm flex flex-col md:flex-row gap-4 items-center justify-between">
         <div className="w-full md:flex-1">
-          <SearchInput value={search} onChange={setSearch} placeholder="Search by Return ID or Order ID..." />
+          <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search by return number, customer or product..." />
         </div>
         <div className="flex gap-3 w-full md:w-auto">
           <div className="w-44">
@@ -460,8 +482,14 @@ export default function RefurbishedReturnsPage() {
           <DataTable
             data={returns}
             columns={columns}
-            page={page}
-            totalPages={pagination.totalPages}
+            pagination={{
+              currentPage: page,
+              totalPages: pagination.totalPages || 1,
+              totalItems: pagination.totalItems || 0,
+              itemsPerPage: 12,
+              hasPrevPage: page > 1,
+              hasNextPage: page < (pagination.totalPages || 1),
+            }}
             onPageChange={setPage}
           />
         )}

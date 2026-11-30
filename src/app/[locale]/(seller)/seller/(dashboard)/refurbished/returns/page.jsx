@@ -103,14 +103,27 @@ function DetailModal({ ret, onClose }) {
             )}
           </div>
 
+          {ret.images?.length > 0 && (
+            <div>
+              <p className="font-bold text-gray-400 uppercase tracking-wider text-[10px] mb-2">Customer Photos</p>
+              <div className="flex flex-wrap gap-2">
+                {ret.images.map((url, i) => (
+                  <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="block w-20 h-20 rounded-xl overflow-hidden border border-gray-200">
+                    <img src={url} alt={`Return photo ${i + 1}`} className="w-full h-full object-cover" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
           {ret.returnStatus === "approved" && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
               <Icon icon="mdi:alert-circle-outline" className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
               <div className="text-sm text-amber-800">
                 <p className="font-bold">Payment Deducted</p>
                 <p className="mt-0.5">
-                  {formatCurrency(ret.sellerEarnings || ret.price || 0)} has been cut from your wallet
-                  and moved to admin hold for customer refund.
+                  Your earnings of {formatCurrency((ret.items || []).reduce((sum, i) => sum + Math.max(0, (i.sellerEarnings || 0) - (i.shippingDeduction || 0)), 0))} for
+                  these items are taken back from your wallet to refund the customer.
                 </p>
               </div>
             </div>

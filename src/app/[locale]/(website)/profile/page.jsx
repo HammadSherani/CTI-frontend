@@ -7,7 +7,7 @@ import axiosInstance from "@/config/axiosInstance";
 import handleError from "@/helper/handleError";
 import { toast } from "react-toastify";
 import { Link } from "@/i18n/navigation";
-import { setUserDetails } from "@/store/auth";
+import { setUser, setUserDetails } from "@/store/auth";
 import PhoneInput from '@/components/common/PhoneInput';
 import { checkMobile, compactPhone } from '@/helper/phone';
 

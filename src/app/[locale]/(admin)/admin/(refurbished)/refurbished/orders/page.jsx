@@ -119,6 +119,8 @@ export default function RefurbishedOrdersPage() {
   useEffect(() => { fetchOrders(); }, [fetchOrders]);
 
   const handleStatusUpdate = async (orderId, newStatus) => {
+    // a cancel pays the customer back, so one wrong click must not do it
+    if (newStatus === "cancelled" && !window.confirm("Cancel this order? The customer will be refunded. This cannot be undone.")) return;
     setUpdatingId(orderId);
     try {
       const { data } = await axiosInstance.put(
@@ -127,7 +129,7 @@ export default function RefurbishedOrdersPage() {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (data.success) {
-        toast.success(`Status updated to '${newStatus}'`);
+        toast.success(data.message || `Status updated to '${newStatus}'`);
         setOrders((prev) =>
           prev.map((o) => o._id === orderId ? { ...o, orderStatus: newStatus } : o)
         );
@@ -153,7 +155,7 @@ export default function RefurbishedOrdersPage() {
       accessor: (row) => (
         <div>
           <p className="font-bold text-gray-800 text-xs">
-            {row.userId?.firstName} {row.userId?.lastName}
+            {row.userId?.name || row.shippingAddress?.fullName || "—"}
           </p>
           <p className="text-[10px] text-gray-400">{row.userId?.email}</p>
         </div>
@@ -198,11 +200,12 @@ export default function RefurbishedOrdersPage() {
   ];
 
   const cards = [
-    { title: "Total Orders",  count: summary.total,      icon: "solar:box-minimalistic-linear",  color: "border-l-4 border-l-blue-500" },
-    { title: "Pending",       count: summary.pending,    icon: "solar:clock-circle-linear",      color: "border-l-4 border-l-orange-500" },
-    { title: "Processing",    count: summary.processing, icon: "solar:settings-linear",          color: "border-l-4 border-l-indigo-500" },
-    { title: "Shipped",       count: summary.shipped,    icon: "solar:delivery-linear",          color: "border-l-4 border-l-violet-500" },
-    { title: "Delivered",     count: summary.delivered,  icon: "solar:check-circle-linear",      color: "border-l-4 border-l-emerald-500" },
+    { label: "Total Orders", value: summary.total || 0, icon: "solar:box-minimalistic-linear", color: "#3b82f6" },
+    { label: "Pending", value: summary.pending || 0, icon: "solar:clock-circle-linear", color: "#f97316" },
+    { label: "Processing", value: summary.processing || 0, icon: "solar:settings-linear", color: "#6366f1" },
+    { label: "Shipped", value: summary.shipped || 0, icon: "solar:delivery-linear", color: "#8b5cf6" },
+    { label: "Delivered", value: summary.delivered || 0, icon: "solar:check-circle-linear", color: "#10b981" },
+    { label: "Cancelled", value: summary.cancelled || 0, icon: "solar:close-circle-linear", color: "#ef4444" },
   ];
 
   return (
@@ -214,11 +217,11 @@ export default function RefurbishedOrdersPage() {
         </div>
       </div>
 
-      <SummaryCards cards={cards} />
+      <SummaryCards data={cards} />
 
       <div className="bg-white rounded-2xl border border-gray-100 p-4 shadow-sm flex flex-col md:flex-row gap-4 items-center justify-between">
         <div className="w-full md:flex-1">
-          <SearchInput value={search} onChange={setSearch} placeholder="Search by Order ID..." />
+          <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search by Order ID..." />
         </div>
         <div className="flex gap-3 w-full md:w-auto">
           <div className="w-44">
@@ -243,8 +246,14 @@ export default function RefurbishedOrdersPage() {
           <DataTable
             data={orders}
             columns={columns}
-            page={page}
-            totalPages={pagination.totalPages}
+            pagination={{
+              currentPage: page,
+              totalPages: pagination.totalPages || 1,
+              totalItems: pagination.totalItems || 0,
+              itemsPerPage: 12,
+              hasPrevPage: page > 1,
+              hasNextPage: page < (pagination.totalPages || 1),
+            }}
             onPageChange={setPage}
           />
         )}

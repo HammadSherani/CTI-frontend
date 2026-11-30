@@ -259,7 +259,7 @@ export default function RefurbishedDashboard() {
                       <td className="py-3 px-3 font-bold text-gray-800">{ord.orderNo || ord.orderId}</td>
                       <td className="py-3 px-3">
                         <div className="truncate max-w-[120px]" title={ord.userId?.email}>
-                          {ord.userId ? `${ord.userId.firstName || ''} ${ord.userId.lastName || ''}` : 'Anonymous'}
+                          {ord.userId?.name || ord.userId?.email || 'Anonymous'}
                         </div>
                       </td>
                       <td className="py-3 px-3 font-bold text-gray-900">{formatCurrency(ord.totalAmount || 0)}</td>

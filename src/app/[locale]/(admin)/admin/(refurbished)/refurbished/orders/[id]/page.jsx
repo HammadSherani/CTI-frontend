@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { isRealTrackingUrl } from '@/helper/trackingUrl';
 import { useParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { Icon } from "@iconify/react";
@@ -126,7 +127,7 @@ function ShipmentInfoCard({ shipment, orderId, token, onStatusUpdated }) {
             )}
             Refresh Tracking Status ⚡
           </button>
-          {shipment.trackingUrl && (
+          {isRealTrackingUrl(shipment.trackingUrl) && (
             <a href={shipment.trackingUrl} target="_blank" rel="noopener noreferrer"
               className="w-full flex items-center justify-center gap-2 bg-primary-50 hover:bg-primary-100 text-primary-700 text-xs font-bold py-2.5 rounded-xl transition-colors">
               <Icon icon="mdi:map-search-outline" className="w-4 h-4" /> Track Shipment
@@ -731,7 +732,7 @@ export default function AdminRefurbishedOrderDetailPage() {
             <div className="space-y-3">
               <InfoRow
                 label="Name"
-                value={order.shippingAddress?.fullName || `${order.userId?.firstName || ""} ${order.userId?.lastName || ""}`.trim() || "Guest"}
+                value={order.shippingAddress?.fullName || order.userId?.name || "—"}
                 icon="mdi:account-circle-outline"
               />
               <InfoRow label="Email" value={order.userId?.email} icon="mdi:email-outline" />

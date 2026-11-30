@@ -292,7 +292,7 @@ export default function RefurbishedEarningsPage() {
                       </td>
                       <td className="px-6 py-3">
                         <p className="font-semibold text-gray-800">
-                          {ord.userId?.firstName} {ord.userId?.lastName}
+                          {ord.userId?.name || "—"}
                         </p>
                         <p className="text-[10px] text-gray-400">{ord.userId?.email}</p>
                       </td>

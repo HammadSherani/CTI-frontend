@@ -1,6 +1,7 @@
 "use client";
 
 import { PackageSizePicker, CourierOffers } from "@/components/shipment/ShipmentPackage";
+import { isRealTrackingUrl } from '@/helper/trackingUrl';
 import ShippingPaid, { shippingPaidBy, confirmSellerCancel } from "@/components/shipment/ShippingPaid";
 import ShippingPaymentModal from "@/components/shipment/ShippingPaymentModal";
 import { formatCurrency } from "@/helper/currencyFormatter";
@@ -133,7 +134,7 @@ function ShipmentInfoCard({ shipment, orderId, token, onStatusUpdated, paid }) {
             )}
             Refresh Tracking Status ⚡
           </button>
-          {shipment.trackingUrl && (
+          {isRealTrackingUrl(shipment.trackingUrl) && (
             <a href={shipment.trackingUrl} target="_blank" rel="noopener noreferrer"
               className="w-full flex items-center justify-center gap-2 bg-primary-50 hover:bg-primary-100 text-primary-700 text-xs font-bold py-2.5 rounded-xl transition-colors">
               <Icon icon="mdi:map-search-outline" className="w-4 h-4" /> Track Shipment
@@ -766,7 +767,7 @@ export default function AdminRefurbishedOrderDetailPage() {
             <div className="space-y-3">
               <InfoRow
                 label="Name"
-                value={order.shippingAddress?.fullName || `${order.userId?.firstName || ""} ${order.userId?.lastName || ""}`.trim() || "Guest"}
+                value={order.shippingAddress?.fullName || order.userId?.name || "—"}
                 icon="mdi:account-circle-outline"
               />
               <InfoRow label="Email" value={order.userId?.email} icon="mdi:email-outline" />

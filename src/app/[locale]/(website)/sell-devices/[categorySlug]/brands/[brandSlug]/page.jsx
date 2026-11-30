@@ -5,18 +5,9 @@ import { useRouter } from '@/i18n/navigation';
 import { useParams } from 'next/navigation';
 import { Icon } from '@iconify/react';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import SellSteps from '@/components/website/sell/SellSteps';
 import axiosInstance from '@/config/axiosInstance';
 import { toast } from 'react-toastify';
-
-const STEP_ITEMS = [
-  { id: 1, name: 'Brand' },
-  { id: 2, name: 'Model' },
-  { id: 3, name: 'Variants' },
-  { id: 4, name: 'Condition' },
-  { id: 5, name: 'Upload Media' },
-  { id: 6, name: 'Quote' },
-  { id: 7, name: 'Booking' },
-];
 
 export default function SellBrandModelsPage() {
   const router = useRouter();
@@ -71,34 +62,7 @@ export default function SellBrandModelsPage() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
-        {/* Step Indicator (7 Steps) */}
-        <div className="max-w-4xl mx-auto mb-12">
-          <div className="flex items-center justify-between text-xs font-bold text-gray-400 uppercase tracking-wider overflow-x-auto py-2">
-            {STEP_ITEMS.map((step, idx) => (
-              <React.Fragment key={step.id}>
-                <button
-                  onClick={() => step.id < 2 && router.push(`/sell-devices/${categorySlug}/brands`)}
-                  disabled={step.id >= 2}
-                  className={`flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                    step.id === 2 ? 'text-primary-600' : step.id < 2 ? 'text-primary-500' : 'text-gray-400'
-                  }`}
-                >
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${
-                    step.id === 2 ? 'bg-primary-600 text-white' : step.id < 2 ? 'bg-primary-100 text-primary-600' : 'bg-gray-200 text-gray-500'
-                  }`}>
-                    {step.id < 2 ? '✓' : step.id}
-                  </span>
-                  {step.name}
-                </button>
-                {idx < STEP_ITEMS.length - 1 && (
-                  <div className={`h-[2px] flex-1 min-w-[20px] mx-2 ${
-                    step.id < 2 ? 'bg-primary-600' : 'bg-gray-200'
-                  }`}></div>
-                )}
-              </React.Fragment>
-            ))}
-          </div>
-        </div>
+        <SellSteps current={2} />
 
         {/* Back Button and Header */}
         <div className="space-y-6 mb-10">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
+import { isRealTrackingUrl } from '@/helper/trackingUrl';
 import { useParams, useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
 import axiosInstance from "@/config/axiosInstance";
@@ -413,7 +414,7 @@ function ShipmentInfoCard({ shipment, orderId, token, onStatusUpdated, paid }) {
             )}
             Refresh Tracking Status ⚡
           </button>
-          {shipment.trackingUrl && (
+          {isRealTrackingUrl(shipment.trackingUrl) && (
             <a href={shipment.trackingUrl} target="_blank" rel="noopener noreferrer"
               className="w-full flex items-center justify-center gap-2 bg-primary-50 hover:bg-primary-100 text-primary-700 text-xs font-bold py-2.5 rounded-xl transition-colors">
               <Icon icon="mdi:map-search-outline" className="w-4 h-4" /> Track Shipment
