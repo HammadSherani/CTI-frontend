@@ -46,23 +46,43 @@ const DEFAULT_ROW = {
   specs: [],  // dynamic key-value specs (additive)
 };
 
+/** The color option among a row's options, if it has one. */
+const colorOf = (options) => options?.find((c) => c.colorHex || /colou?r/i.test(c.name));
 /** "Color:Green" for a row, or null when the row has no color option. */
 const colorKeyOf = (row) => {
-  const color = row.combo?.find((c) => c.colorHex || /colou?r/i.test(c.name));
+  const color = colorOf(row.combo);
   return color ? `${color.name}:${color.value}` : null;
 };
 
-const hasSameImages = (a, b) => {
-  const urlsA = (a.existingImages || []).map((i) => i.url);
-  const urlsB = (b.existingImages || []).map((i) => i.url);
-  const filesA = a.imageFiles || [];
-  const filesB = b.imageFiles || [];
-  return (
-    urlsA.length === urlsB.length &&
-    filesA.length === filesB.length &&
-    urlsA.every((url, i) => url === urlsB[i]) &&
-    filesA.every((file, i) => file === filesB[i])
-  );
+export const MAX_PHOTOS = 5;
+
+/** The photos of one color: everything any of its variants has, once each. */
+const mergePhotos = (list) => {
+  const existing = new Map();
+  const picked = new Set();
+  list.forEach((d) => {
+    (d.existingImages || []).forEach((image) => existing.set(image.url, image));
+    (d.imageFiles || []).forEach((file) => picked.add(file));
+  });
+  const existingImages = [...existing.values()].slice(0, MAX_PHOTOS);
+  return { existingImages, imageFiles: [...picked].slice(0, MAX_PHOTOS - existingImages.length) };
+};
+
+/**
+ * Adds the new photos to a form. A photo several variants share is sent once, with the rows it
+ * belongs to.
+ */
+export const appendVariantImages = (formData, rows) => {
+  const rowsByFile = new Map();
+  rows.forEach((row, idx) => {
+    (row.imageFiles || []).forEach((file) => rowsByFile.set(file, [...(rowsByFile.get(file) || []), idx]));
+  });
+  const targets = [];
+  rowsByFile.forEach((rowIndexes, file) => {
+    formData.append(`variantSharedImage_${targets.length}`, file);
+    targets.push(rowIndexes);
+  });
+  formData.append("imageTargets", JSON.stringify(targets));
 };
 
 /* ────────────────────────────────────────────────────────────
@@ -70,11 +90,9 @@ const hasSameImages = (a, b) => {
 ──────────────────────────────────────────────────────────── */
 /**
  * @param {Array} initialVariants — from API (edit mode)
- * @param {Object} [options]
- * @param {boolean} [options.shareColorImages] — a photo added to one variant is
- *   also added to the other variants of that color
+ * Photos belong to a color: every size (or other option) of that color uses the same ones.
  */
-export function useVariantBuilder(initialVariants = [], product = null, { shareColorImages = false } = {}) {
+export function useVariantBuilder(initialVariants = [], product = null) {
   const fallbackRow = useMemo(() => {
     const defaultVariant = initialVariants?.find(v => v.isDefault || !v.attributes?.length) || initialVariants?.[0];
     const basePrice = defaultVariant ? String(defaultVariant.price || "") : String(product?.summary?.minSalePrice || product?.summary?.minPrice || product?.price || "");
@@ -134,6 +152,19 @@ export function useVariantBuilder(initialVariants = [], product = null, { shareC
         specs:              v.specs || [],
       };
     });
+    // sizes of one color saved with different photos are brought together
+    const byColor = new Map();
+    initialVariants.forEach((v) => {
+      const color = colorOf(v.attributes);
+      if (!color) return;
+      const key = makeComboKey(v.attributes.map((a) => ({ name: a.name, label: a.value })));
+      const colorKey = `${color.name}:${color.value}`;
+      byColor.set(colorKey, [...(byColor.get(colorKey) || []), key]);
+    });
+    byColor.forEach((keys) => {
+      const photos = mergePhotos(keys.map((key) => seed[key]));
+      keys.forEach((key) => { seed[key] = { ...seed[key], ...photos }; });
+    });
     return seed;
   });
 
@@ -187,6 +218,13 @@ export function useVariantBuilder(initialVariants = [], product = null, { shareC
           _id: undefined, // Do NOT inherit the ID of the default variant
           sku: "", // Reset SKU because SKUs must be unique for each variant
         };
+        // a new size of a color takes that color's photos, not the base photos
+        const color = colorOf(attrs.map((a) => ({ ...a, colorHex: a.hex })));
+        if (color) {
+          const colorKey = `${color.name}:${color.label}`;
+          const sameColor = Object.entries(rowData).filter(([k]) => k.split("|").includes(colorKey)).map(([, d]) => d);
+          Object.assign(inheritedData, mergePhotos(sameColor));
+        }
 
         return {
           key,
@@ -301,36 +339,70 @@ export function useVariantBuilder(initialVariants = [], product = null, { shareC
     }));
   }, []);
 
+  /** What is stored for a row: its values as shown, without the computed ones */
+  const dataOf = useCallback((key) => {
+    const row = rows.find((r) => r.key === key);
+    if (!row) return fallbackRow;
+    const { key: _key, label: _label, combo: _combo, ...data } = row;
+    return data;
+  }, [rows, fallbackRow]);
+
   /** Update a single field in a variant row */
   const updateRow = useCallback((key, field, value) => {
     setRowData((prev) => ({
       ...prev,
-      [key]: { ...(prev[key] || fallbackRow), [field]: value },
+      [key]: { ...(prev[key] || dataOf(key)), [field]: value },
     }));
-  }, [fallbackRow]);
+  }, [dataOf]);
 
-  /**
-   * Add photos to a variant. With shareColorImages they also go to same-color
-   * variants whose photos still match this one, so a variant the admin has
-   * customized keeps its own photos.
-   */
-  const addRowImages = useCallback((key, files) => {
-    const source = rows.find((r) => r.key === key);
-    if (!source) return;
+  /** Colors with their variants and shared photos; empty when there is no color option */
+  const colors = useMemo(() => {
+    const groups = new Map();
+    rows.forEach((row) => {
+      const key = colorKeyOf(row);
+      if (!key) return;
+      const color = colorOf(row.combo);
+      if (!groups.has(key)) groups.set(key, { key, name: color.value, hex: color.colorHex, rows: [] });
+      groups.get(key).rows.push(row);
+    });
+    return [...groups.values()].map((group) => ({ ...group, ...mergePhotos(group.rows) }));
+  }, [rows]);
 
-    const sourceColor = shareColorImages ? colorKeyOf(source) : null;
-    const targets = sourceColor
-      ? rows.filter((r) => colorKeyOf(r) === sourceColor && hasSameImages(r, source))
-      : [source];
-
+  /** Changes the photos of a color on all its variants */
+  const setColorPhotos = useCallback((colorKey, change) => {
+    const group = rows.filter((r) => colorKeyOf(r) === colorKey);
+    if (!group.length) return;
     setRowData((prev) => {
       const next = { ...prev };
-      targets.forEach(({ key: rowKey, label, combo, ...data }) => {
-        next[rowKey] = { ...data, imageFiles: [...(data.imageFiles || []), ...files] };
+      group.forEach((row) => { next[row.key] = prev[row.key] || dataOf(row.key); });
+      const photos = change(mergePhotos(group.map((row) => next[row.key])));
+      // also sizes that are unticked for now, so old photos do not come back with them
+      Object.keys(next).forEach((key) => {
+        if (key.split("|").includes(colorKey)) next[key] = { ...next[key], ...photos };
       });
       return next;
     });
-  }, [rows, shareColorImages]);
+  }, [rows, dataOf]);
+
+  const addColorImages = useCallback((colorKey, added) => {
+    setColorPhotos(colorKey, (photos) => ({ ...photos, imageFiles: [...photos.imageFiles, ...added] }));
+  }, [setColorPhotos]);
+
+  /** `image`: a saved one ({ url }) or a newly picked file */
+  const removeColorImage = useCallback((colorKey, image) => {
+    setColorPhotos(colorKey, (photos) => ({
+      existingImages: photos.existingImages.filter((i) => i !== image && !(image.url && i.url === image.url)),
+      imageFiles: photos.imageFiles.filter((f) => f !== image),
+    }));
+  }, [setColorPhotos]);
+
+  /** Add photos to a variant without a color option */
+  const addRowImages = useCallback((key, added) => {
+    setRowData((prev) => {
+      const data = prev[key] || dataOf(key);
+      return { ...prev, [key]: { ...data, imageFiles: [...(data.imageFiles || []), ...added] } };
+    });
+  }, [dataOf]);
 
   /** Bulk-fill price/stock/discount across all current rows */
   const bulkFill = useCallback(
@@ -339,7 +411,7 @@ export function useVariantBuilder(initialVariants = [], product = null, { shareC
         const next = { ...prev };
         rows.forEach(({ key }) => {
           next[key] = {
-            ...(next[key] || fallbackRow),
+            ...(next[key] || dataOf(key)),
             ...(price              !== undefined && { price }),
             ...(stock              !== undefined && { stock }),
             ...(discountPercentage !== undefined && { discountPercentage }),
@@ -348,7 +420,7 @@ export function useVariantBuilder(initialVariants = [], product = null, { shareC
         return next;
       });
     },
-    [rows, fallbackRow]
+    [rows, dataOf]
   );
 
   const updateRowAttribute = useCallback((key, attrName, value, colorHex) => {
@@ -416,6 +488,7 @@ export function useVariantBuilder(initialVariants = [], product = null, { shareC
     wantsVariants,
     selectedAttrs,
     rows,
+    colors,
     summary,
     // Actions
     setWantsVariants,
@@ -425,6 +498,8 @@ export function useVariantBuilder(initialVariants = [], product = null, { shareC
     removeAttrValue,
     updateRow,
     addRowImages,
+    addColorImages,
+    removeColorImage,
     updateRowAttribute,
     removeRowAttribute,
     bulkFill,

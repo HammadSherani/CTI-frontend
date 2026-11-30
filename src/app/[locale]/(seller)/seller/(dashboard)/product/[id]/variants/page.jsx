@@ -7,7 +7,7 @@ import { toast } from "react-toastify";
 import axiosInstance from "@/config/axiosInstance";
 import { useSelector } from "react-redux";
 import VariantBuilder from "@/components/partials/admin/ecom/variantBuilder";
-import { useVariantBuilder } from "@/components/partials/admin/ecom/useVariantBuilder";
+import { useVariantBuilder, appendVariantImages } from "@/components/partials/admin/ecom/useVariantBuilder";
 import { errorText } from "@/helper/errorText";
 
 /* ──────────────────────────────────────────────────────────
@@ -36,12 +36,7 @@ function VariantManager({ product, initialVariants }) {
       const fd = new FormData();
       fd.append("variants", JSON.stringify(variants));
 
-      // Append image files — fieldname pattern: variantImage_<rowIndex>
-      vb.rows.forEach((row, idx) => {
-        (row.imageFiles || []).forEach((file) => {
-          fd.append(`variantImage_${idx}`, file);
-        });
-      });
+      appendVariantImages(fd, vb.rows);
 
       await axiosInstance.post(
         `/seller/product/${product._id}/variants`,

@@ -7,7 +7,7 @@ import { toast } from "react-toastify";
 import axiosInstance from "@/config/axiosInstance";
 import { useSelector } from "react-redux";
 import VariantBuilder from "@/components/partials/admin/ecom/variantBuilder";
-import { useVariantBuilder } from "@/components/partials/admin/ecom/useVariantBuilder";
+import { useVariantBuilder, appendVariantImages } from "@/components/partials/admin/ecom/useVariantBuilder";
 
 /* ──────────────────────────────────────────────────────────
    INNER COMPONENT — mounted only after data is ready
@@ -18,7 +18,7 @@ function VariantManager({ product, initialVariants }) {
   const [submitting, setSubmitting] = useState(false);
   const [variantErrors, setVariantErrors] = useState({});
 
-  const vb = useVariantBuilder(initialVariants, product, { shareColorImages: true });
+  const vb = useVariantBuilder(initialVariants, product);
 
   const handleSave = async () => {
     const errs = vb.validate();
@@ -35,19 +35,7 @@ function VariantManager({ product, initialVariants }) {
       const fd = new FormData();
       fd.append("variants", JSON.stringify(variants));
 
-      // A photo shared by several variants is sent once, with the rows it belongs to
-      const rowsByFile = new Map();
-      vb.rows.forEach((row, idx) => {
-        (row.imageFiles || []).forEach((file) => {
-          rowsByFile.set(file, [...(rowsByFile.get(file) || []), idx]);
-        });
-      });
-      const imageTargets = [];
-      rowsByFile.forEach((rowIndexes, file) => {
-        fd.append(`variantSharedImage_${imageTargets.length}`, file);
-        imageTargets.push(rowIndexes);
-      });
-      fd.append("imageTargets", JSON.stringify(imageTargets));
+      appendVariantImages(fd, vb.rows);
 
       await axiosInstance.post(
         `/admin/refurbish/products/${product._id}/variants`,

@@ -21,6 +21,7 @@ import { formatCurrency } from '@/helper/currencyFormatter';
 import { toast } from "react-toastify";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_PHOTOS = 5;
 
 /* ══════════════════════════════════════════════════════════
    CONSTANTS & PRESETS
@@ -283,7 +284,7 @@ function SpecsEditor({ specs = [], onChange }) {
 /* ══════════════════════════════════════════════════════════
    PANEL A — Base / Default Variant Details (Always Visible)
    ══════════════════════════════════════════════════════════ */
-function DefaultVariantPanel({ row, updateRow, addRowImages, errors, product }) {
+function DefaultVariantPanel({ row, updateRow, addRowImages, errors, product, hasColors }) {
   const totalImgs = (row.existingImages?.length || 0) + (row.imageFiles?.length || 0);
   const priceErr = errors[`${row.key}_price`];
   const productImages = product?.images || [];
@@ -329,7 +330,11 @@ function DefaultVariantPanel({ row, updateRow, addRowImages, errors, product }) 
       <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 flex gap-2.5 items-start">
         <Icon icon="mdi:lightning-bolt" className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
         <p className="text-[11px] text-blue-850 leading-relaxed">
-          <strong>Fallback pricing & photos:</strong> If you enable variants, any variant price or photo left empty below will automatically use these base details. This saves you from entering the same values or images multiple times.
+          {hasColors ? (
+            <><strong>Starting values:</strong> new options begin with this price, stock and discount. The product&apos;s main photos stay separate; add each color&apos;s photos below.</>
+          ) : (
+            <><strong>Fallback pricing & photos:</strong> If you enable variants, any variant price or photo left empty below will automatically use these base details. This saves you from entering the same values or images multiple times.</>
+          )}
         </p>
       </div>
 
@@ -383,34 +388,48 @@ function DefaultVariantPanel({ row, updateRow, addRowImages, errors, product }) 
       </div>
 
       {/* Images */}
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <label className="text-xs font-bold text-gray-600">Product Images</label>
-          <span className="text-[10px] text-gray-400">{totalImgs}/5</span>
+      {hasColors ? (
+        <div>
+          <p className="text-xs font-bold text-gray-600 mb-2">Main product photos</p>
+          <div className="flex flex-wrap gap-2.5">
+            {productImages.map((image) => (
+              <img key={image.url} src={image.url} alt="" className="w-16 h-16 rounded-xl object-cover border border-gray-200" />
+            ))}
+          </div>
+          <p className="text-[11px] text-gray-400 mt-1.5">
+            {productImages.length ? "To change these, edit the product." : "This product has no main photo yet. Add one in Edit Product."}
+          </p>
         </div>
-        <div className="flex flex-wrap gap-2.5">
-          {allPreviews.map((img, idx) => (
-            <div key={idx} className="relative w-16 h-16 group rounded-xl overflow-hidden border border-gray-200 bg-gray-55 flex items-center justify-center">
-              <img src={img.src} className="w-full h-full object-cover" alt="" />
-              <button
-                type="button"
-                onClick={() => removeImg(idx, img.isExisting)}
-                className="absolute top-1 right-1 w-5 h-5 bg-red-500 rounded-lg text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-              >
-                <Icon icon="mdi:close" className="w-3 h-3" />
-              </button>
-              {idx === 0 && <span className="absolute bottom-1 left-1 text-[8px] bg-black/60 text-white px-1.5 py-0.5 rounded font-black uppercase">Main</span>}
-            </div>
-          ))}
-          {totalImgs < 5 && (
-            <label className="w-16 h-16 flex flex-col items-center justify-center border-2 border-dashed border-gray-200 hover:border-primary-400 hover:bg-primary-50/20 rounded-xl cursor-pointer transition-all group">
-              <Icon icon="mdi:camera-plus-outline" className="w-5 h-5 text-gray-300 group-hover:text-primary-400" />
-              <span className="text-[9px] text-gray-400 mt-0.5">Add</span>
-              <input type="file" multiple accept={IMAGE_TYPES.join(",")} className="hidden" onChange={(e) => handleFiles(e.target.files)} />
-            </label>
-          )}
+      ) : (
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-xs font-bold text-gray-600">Product Images</label>
+            <span className="text-[10px] text-gray-400">{totalImgs}/5</span>
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            {allPreviews.map((img, idx) => (
+              <div key={idx} className="relative w-16 h-16 group rounded-xl overflow-hidden border border-gray-200 bg-gray-55 flex items-center justify-center">
+                <img src={img.src} className="w-full h-full object-cover" alt="" />
+                <button
+                  type="button"
+                  onClick={() => removeImg(idx, img.isExisting)}
+                  className="absolute top-1 right-1 w-5 h-5 bg-red-500 rounded-lg text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  <Icon icon="mdi:close" className="w-3 h-3" />
+                </button>
+                {idx === 0 && <span className="absolute bottom-1 left-1 text-[8px] bg-black/60 text-white px-1.5 py-0.5 rounded font-black uppercase">Main</span>}
+              </div>
+            ))}
+            {totalImgs < 5 && (
+              <label className="w-16 h-16 flex flex-col items-center justify-center border-2 border-dashed border-gray-200 hover:border-primary-400 hover:bg-primary-50/20 rounded-xl cursor-pointer transition-all group">
+                <Icon icon="mdi:camera-plus-outline" className="w-5 h-5 text-gray-300 group-hover:text-primary-400" />
+                <span className="text-[9px] text-gray-400 mt-0.5">Add</span>
+                <input type="file" multiple accept={IMAGE_TYPES.join(",")} className="hidden" onChange={(e) => handleFiles(e.target.files)} />
+              </label>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -1087,7 +1106,7 @@ function VariantTable({
                             className="hidden"
                             onChange={(e) => {
                               const files = Array.from(e.target.files);
-                              if (totalImgs + files.length > 5) { alert("Max 5 images per variant."); return; }
+                              if (totalImgs + files.length > 5) { toast.error("You can add at most 5 images per variant"); return; }
                               addRowImages(row.key, files);
                             }}
                           />
@@ -1194,6 +1213,143 @@ function VariantTable({
 }
 
 /* ══════════════════════════════════════════════════════════
+   COLOR VIEW: one set of photos per color, one line per size
+   ══════════════════════════════════════════════════════════ */
+function ColorPhotos({ color, productImages, addColorImages, removeColorImage }) {
+  const total = color.existingImages.length + color.imageFiles.length;
+  const previews = React.useMemo(() => [
+    ...color.existingImages.map((image) => ({ src: image.url, image })),
+    ...color.imageFiles.map((file) => ({ src: URL.createObjectURL(file), image: file })),
+  ], [color.existingImages, color.imageFiles]);
+
+  const pick = (list) => {
+    const files = Array.from(list);
+    const wrong = files.find((f) => !IMAGE_TYPES.includes(f.type) || f.size > 5 * 1024 * 1024);
+    if (wrong) {
+      toast.error(IMAGE_TYPES.includes(wrong.type) ? `"${wrong.name}" is larger than 5 MB` : `"${wrong.name}" is not a supported image. Use JPG, PNG or WEBP`);
+      return;
+    }
+    if (total + files.length > MAX_PHOTOS) { toast.error(`You can add at most ${MAX_PHOTOS} photos per color`); return; }
+    addColorImages(color.key, files);
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <p className="text-[11px] font-bold text-gray-500">
+        {color.name} photos ({total}/{MAX_PHOTOS})
+        {color.rows.length > 1 && <span className="font-medium text-gray-400"> · used for all {color.rows.length} options of this color</span>}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {previews.map((preview, i) => (
+          <div key={preview.src} className="relative w-16 h-16 rounded-xl overflow-hidden border border-gray-200 bg-gray-50">
+            <img src={preview.src} className="w-full h-full object-cover" alt="" />
+            <button
+              type="button"
+              onClick={() => removeColorImage(color.key, preview.image)}
+              aria-label="Remove photo"
+              className="absolute top-0.5 right-0.5 w-5 h-5 bg-red-500 rounded-md text-white flex items-center justify-center"
+            >
+              <Icon icon="mdi:close" className="w-3 h-3" />
+            </button>
+            {i === 0 && <span className="absolute bottom-0.5 left-0.5 text-[8px] bg-black/60 text-white px-1 rounded font-bold uppercase">Main</span>}
+          </div>
+        ))}
+        {total < MAX_PHOTOS && (
+          <label className="w-16 h-16 flex flex-col items-center justify-center gap-0.5 border-2 border-dashed border-gray-200 hover:border-primary-400 hover:bg-primary-50/20 rounded-xl cursor-pointer text-gray-400">
+            <Icon icon="mdi:camera-plus-outline" className="w-5 h-5" />
+            <span className="text-[9px] font-bold">Add</span>
+            <input type="file" multiple accept={IMAGE_TYPES.join(",")} className="hidden" onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
+          </label>
+        )}
+      </div>
+      {total === 0 && productImages?.length > 0 && (
+        <p className="text-[11px] text-gray-400">No photos for this color: the product photos are shown.</p>
+      )}
+    </div>
+  );
+}
+
+function ColorLine({ row, color, updateRow, removeRow, canRemove, errors, productBasePrice }) {
+  const options = row.combo.filter((c) => `${c.name}:${c.value}` !== color.key);
+  const finalPrice = calcFinalPrice(row.price || productBasePrice, row.discountPercentage);
+  const message = errors[`${row.key}_price`] || errors[`${row.key}_stock`] || errors[`${row.key}_discount`];
+  const field = (name, label, extra = {}) => (
+    <label className="block">
+      <span className="block text-[10px] font-bold text-gray-400 uppercase mb-0.5">{label}</span>
+      <input
+        type="number"
+        min="0"
+        value={row[name]}
+        onChange={(e) => updateRow(row.key, name, e.target.value)}
+        className={`w-full h-9 px-2 text-sm font-semibold rounded-lg border focus:outline-none ${errors[`${row.key}_${name === "discountPercentage" ? "discount" : name}`] ? "border-red-400 bg-red-50" : "border-gray-200 focus:border-primary-400"}`}
+        {...extra}
+      />
+    </label>
+  );
+
+  return (
+    <div className="py-3 space-y-2">
+      <div className="grid grid-cols-2 sm:grid-cols-[minmax(0,1.2fr)_repeat(4,minmax(0,1fr))_32px] gap-2 sm:gap-3 items-end">
+        <div className="col-span-2 sm:col-span-1 self-center">
+          <p className="text-sm font-extrabold text-gray-900 break-words">
+            {options.length ? options.map((c) => `${c.name}: ${c.value}`).join(" · ") : color.name}
+          </p>
+        </div>
+        {field("price", "Price (TRY)", { step: "0.01", placeholder: productBasePrice ? String(productBasePrice) : "0.00" })}
+        {field("stock", "Stock")}
+        {field("discountPercentage", "Discount %", { max: 90 })}
+        <div>
+          <span className="block text-[10px] font-bold text-gray-400 uppercase mb-0.5">Customer pays</span>
+          <p className="h-9 flex items-center text-sm font-extrabold text-emerald-600">{finalPrice ? formatCurrency(finalPrice) : "—"}</p>
+        </div>
+        <button
+          type="button"
+          disabled={!canRemove}
+          onClick={() => removeRow(row.key)}
+          title="Remove this combination"
+          className="h-9 w-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 disabled:opacity-30"
+        >
+          <Icon icon="mdi:trash-can-outline" className="w-4 h-4" />
+        </button>
+      </div>
+      {message && <p className="text-xs text-red-500">{message}</p>}
+      <SpecsEditor specs={row.specs || []} onChange={(specs) => updateRow(row.key, "specs", specs)} />
+    </div>
+  );
+}
+
+function ColorGroups({ colors, rows, updateRow, removeRow, errors, bulkFill, addColorImages, removeColorImage, productImages, productBasePrice }) {
+  return (
+    <div className="space-y-4">
+      {rows.length > 1 && <BulkFillBar onBulkFill={bulkFill} />}
+      {colors.map((color) => (
+        <div key={color.key} className="rounded-2xl border border-gray-200 p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <span className="w-5 h-5 rounded-full border border-gray-300" style={{ backgroundColor: color.hex || "#e5e7eb" }} />
+            <h4 className="text-sm font-black text-gray-900">{color.name}</h4>
+          </div>
+          <ColorPhotos color={color} productImages={productImages} addColorImages={addColorImages} removeColorImage={removeColorImage} />
+          <div className="divide-y divide-gray-100 border-t border-gray-100">
+            {color.rows.map((row) => (
+              <ColorLine
+                key={row.key}
+                row={row}
+                color={color}
+                updateRow={updateRow}
+                removeRow={removeRow}
+                canRemove={rows.length > 1}
+                errors={errors}
+                productBasePrice={productBasePrice}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════
    SUMMARY CARDS STRIP
    ══════════════════════════════════════════════════════════ */
 function SummaryStrip({ summary }) {
@@ -1235,6 +1391,9 @@ export default function VariantBuilder({
   removeAttrValue,
   updateRow,
   addRowImages,
+  colors = [],
+  addColorImages,
+  removeColorImage,
   bulkFill,
   removeRow,
   errors = {},
@@ -1266,7 +1425,7 @@ export default function VariantBuilder({
 
       {/* STEP 1: BASE FALLBACK DETAILS */}
       <div className={activeStep === 1 ? "ring-2 ring-emerald-500/20 rounded-2xl" : ""}>
-        <DefaultVariantPanel row={defaultRow} updateRow={updateRow} addRowImages={addRowImages} errors={errors} product={product} />
+        <DefaultVariantPanel row={defaultRow} updateRow={updateRow} addRowImages={addRowImages} errors={errors} product={product} hasColors={colors.length > 0} />
       </div>
 
       {/* STEP 2: ENABLE OPTIONS & ATTRIBUTE SELECTION */}
@@ -1317,12 +1476,14 @@ export default function VariantBuilder({
               </div>
               <div>
                 <h3 className="font-bold text-gray-900 text-sm">Step 3: Variant Prices, Stock & Photos</h3>
-                <p className="text-[11px] text-gray-400 font-medium">Configure individual values for generated combinations</p>
+                <p className="text-[11px] text-gray-400 font-medium">
+                  {colors.length ? "Add photos once for each color, then set price and stock for each option" : "Configure individual values for generated combinations"}
+                </p>
               </div>
             </div>
 
-            {/* View Mode Toggle Buttons */}
-            <div className="flex items-center gap-1 p-1 bg-gray-100 border border-gray-200 rounded-xl flex-shrink-0">
+            {/* View Mode Toggle Buttons (colors have their own view) */}
+            <div className={`${colors.length ? "hidden" : "flex"} items-center gap-1 p-1 bg-gray-100 border border-gray-200 rounded-xl flex-shrink-0`}>
               <button
                 type="button"
                 onClick={() => setViewMode("card")}
@@ -1343,7 +1504,20 @@ export default function VariantBuilder({
           </div>
 
           <div className="bg-white rounded-2xl border border-gray-200/70 shadow-sm p-5 space-y-4">
-            {viewMode === "card" ? (
+            {colors.length > 0 ? (
+              <ColorGroups
+                colors={colors}
+                rows={rows}
+                updateRow={updateRow}
+                removeRow={removeRow}
+                errors={errors}
+                bulkFill={bulkFill}
+                addColorImages={addColorImages}
+                removeColorImage={removeColorImage}
+                productImages={product?.images}
+                productBasePrice={product?.summary?.minSalePrice || product?.summary?.minPrice || null}
+              />
+            ) : viewMode === "card" ? (
               <VariantGrid
                 rows={rows}
                 updateRow={updateRow}
