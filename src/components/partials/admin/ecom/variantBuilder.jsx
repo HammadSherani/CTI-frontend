@@ -305,7 +305,7 @@ function DefaultVariantPanel({ row, updateRow, errors, product, mainPhotos, drop
       <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 flex gap-2.5 items-start">
         <Icon icon="mdi:lightning-bolt" className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
         <p className="text-[11px] text-blue-850 leading-relaxed">
-          If you add variants, they start with this price, stock and discount. An option without its own photos shows the main product photos.
+          If you add variants, they start with this price, stock and discount. Every color needs at least one photo of its own.
         </p>
       </div>
 
@@ -1164,7 +1164,7 @@ function VariantTable({
 /* ══════════════════════════════════════════════════════════
    COLOR VIEW: one set of photos per color, one line per size
    ══════════════════════════════════════════════════════════ */
-function ColorPhotos({ color, productImages, addColorImages, removeColorImage }) {
+function ColorPhotos({ color, error, addColorImages, removeColorImage }) {
   const total = color.existingImages.length + color.imageFiles.length;
   const previews = React.useMemo(() => [
     ...color.existingImages.map((image) => ({ src: image.url, image })),
@@ -1185,7 +1185,7 @@ function ColorPhotos({ color, productImages, addColorImages, removeColorImage })
   return (
     <div className="space-y-1.5">
       <p className="text-[11px] font-bold text-gray-500">
-        {color.name} photos ({total}/{MAX_PHOTOS})
+        {color.name} photos ({total}/{MAX_PHOTOS}) <span className="text-red-500">*</span>
         {color.rows.length > 1 && <span className="font-medium text-gray-400"> · used for all {color.rows.length} options of this color</span>}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -1211,8 +1211,10 @@ function ColorPhotos({ color, productImages, addColorImages, removeColorImage })
           </label>
         )}
       </div>
-      {total === 0 && productImages?.length > 0 && (
-        <p className="text-[11px] text-gray-400">No photos for this color: the product photos are shown.</p>
+      {total === 0 && (
+        <p className={`text-xs font-semibold ${error ? "text-red-500" : "text-amber-600"}`}>
+          Required: add at least one photo for {color.name}.
+        </p>
       )}
     </div>
   );
@@ -1267,17 +1269,17 @@ function ColorLine({ row, color, updateRow, removeRow, canRemove, errors, produc
   );
 }
 
-function ColorGroups({ colors, rows, updateRow, removeRow, errors, bulkFill, addColorImages, removeColorImage, productImages, productBasePrice }) {
+function ColorGroups({ colors, rows, updateRow, removeRow, errors, bulkFill, addColorImages, removeColorImage, productBasePrice }) {
   return (
     <div className="space-y-4">
       {rows.length > 1 && <BulkFillBar onBulkFill={bulkFill} />}
       {colors.map((color) => (
-        <div key={color.key} className="rounded-2xl border border-gray-200 p-4 space-y-3">
+        <div key={color.key} className={`rounded-2xl border p-4 space-y-3 ${errors[`${color.key}_photos`] && !color.existingImages.length && !color.imageFiles.length ? "border-red-300" : "border-gray-200"}`}>
           <div className="flex items-center gap-2">
             <span className="w-5 h-5 rounded-full border border-gray-300" style={{ backgroundColor: color.hex || "#e5e7eb" }} />
             <h4 className="text-sm font-black text-gray-900">{color.name}</h4>
           </div>
-          <ColorPhotos color={color} productImages={productImages} addColorImages={addColorImages} removeColorImage={removeColorImage} />
+          <ColorPhotos color={color} error={errors[`${color.key}_photos`]} addColorImages={addColorImages} removeColorImage={removeColorImage} />
           <div className="divide-y divide-gray-100 border-t border-gray-100">
             {color.rows.map((row) => (
               <ColorLine
@@ -1465,7 +1467,6 @@ export default function VariantBuilder({
                 bulkFill={bulkFill}
                 addColorImages={addColorImages}
                 removeColorImage={removeColorImage}
-                productImages={product?.images}
                 productBasePrice={product?.summary?.minSalePrice || product?.summary?.minPrice || null}
               />
             ) : viewMode === "card" ? (

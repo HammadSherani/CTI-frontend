@@ -259,6 +259,15 @@ export function useVariantBuilder(initialVariants = [], product = null) {
   ────────────────────────────────────────────────── */
   const validate = useCallback(() => {
     const errors = {};
+    // every color needs at least one photo
+    const photographed = new Map();
+    rows.forEach((r) => {
+      const key = colorKeyOf(r);
+      if (key) photographed.set(key, photographed.get(key) || Boolean(r.existingImages?.length || r.imageFiles?.length));
+    });
+    photographed.forEach((hasPhoto, key) => {
+      if (!hasPhoto) errors[`${key}_photos`] = `${key.slice(key.indexOf(":") + 1)}: add at least one photo for this color`;
+    });
     const skus = new Map();
     rows.forEach((r, idx) => {
       const row = rows.length > 1 ? `${r.label || `Variant ${idx + 1}`}: ` : "";
