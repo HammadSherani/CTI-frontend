@@ -473,6 +473,9 @@ export default function AdminRefurbishedOrderDetailPage() {
   const sellerCourier = (order.items || []).filter((i) => !i.isAdminOwned).reduce((sum, i) => sum + (i.shippingDeduction || 0), 0)
     + (shipment?.paidFromWallet || 0) + (shipment?.paidByCard || 0);
   const courier = { seller: sellerCourier, platform: Math.max(0, (order.shippingFee || 0) - sellerCourier) };
+  const courierFee = shipmentCreated ? order.shippingFee || 0 : calculatedShippingCost || 0;
+  const platformOnly = (order.items || []).every((i) => i.isAdminOwned);
+  const moneyReturned = order.orderStatus === "cancelled" || order.paymentStatus === "REFUNDED";
   const canCreateShipment = !sellerShips && !shipmentCreated && !["cancelled", "delivered"].includes(order.orderStatus);
 
   return (
@@ -639,25 +642,28 @@ export default function AdminRefurbishedOrderDetailPage() {
                 <span className="font-extrabold text-gray-900">{formatCurrency(order.totalAmount || 0)}</span>
               </div>
               {/* the courier fee is not added to the customer's total: the sellers or the platform pay it */}
-              <div className="rounded-xl border border-gray-100 bg-gray-50 px-4 py-3 text-sm">
-                <div className="flex justify-between gap-3">
-                  <span className="text-gray-600 flex items-center gap-1.5">
-                    <Icon icon="mdi:truck-outline" className="w-4 h-4" />Courier fee (customer does not pay)
-                  </span>
-                  {shipmentCreated ? (
-                    <span className="font-semibold text-gray-800">{formatCurrency(order.shippingFee || 0)}</span>
-                  ) : calculatedShippingCost > 0 ? (
-                    <span className="font-semibold text-gray-800">{formatCurrency(calculatedShippingCost)} (Est)</span>
-                  ) : (
-                    <span className="text-xs text-gray-400 italic">Pending shipment</span>
-                  )}
-                </div>
-                {shipmentCreated && (
-                  <p className="mt-1 text-xs text-gray-500">
-                    Paid by seller: {formatCurrency(courier.seller)} · by platform: {formatCurrency(courier.platform)}
-                  </p>
+              <div className="flex justify-between gap-3 text-sm">
+                <span className="text-gray-600 flex items-center gap-1.5">
+                  <Icon icon="mdi:truck-outline" className="w-4 h-4" />Courier fee{platformOnly ? " (paid by platform)" : ""}
+                </span>
+                {courierFee > 0 ? (
+                  <span className="font-semibold text-red-600">-{formatCurrency(courierFee)}{shipmentCreated ? "" : " (Est)"}</span>
+                ) : (
+                  <span className="text-xs text-gray-400 italic">Pending shipment</span>
                 )}
               </div>
+              {!platformOnly && shipmentCreated && (
+                <p className="text-xs text-gray-500">
+                  Paid by seller: {formatCurrency(courier.seller)} · by platform: {formatCurrency(courier.platform)}
+                </p>
+              )}
+              {/* the platform's own products: what is left of the payment after the courier */}
+              {platformOnly && courierFee > 0 && !moneyReturned && (
+                <div className="flex justify-between items-center gap-3 bg-emerald-50 border border-emerald-100 rounded-xl px-4 py-3">
+                  <span className="text-emerald-800 font-bold text-sm">Net amount (after courier fee){shipmentCreated ? "" : " (Est)"}</span>
+                  <span className="text-lg font-extrabold text-emerald-700">{formatCurrency(Math.max(0, (order.totalAmount || 0) - courierFee))}</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
