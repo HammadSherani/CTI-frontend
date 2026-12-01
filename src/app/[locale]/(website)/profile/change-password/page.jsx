@@ -53,7 +53,9 @@ export default function CustomerChangePasswordPage() {
   const strength = getPasswordStrength(form.newPassword);
   const passwordsMatch = form.newPassword && form.confirmPassword && form.newPassword === form.confirmPassword;
   const isSameAsOld = form.currentPassword && form.newPassword && form.currentPassword === form.newPassword;
-  const canSubmit = form.currentPassword && form.newPassword.length >= 6 && passwordsMatch && !isSameAsOld && !saving;
+  // the same rules the server applies
+  const meetsRules = form.newPassword.length >= 6 && /[A-Z]/.test(form.newPassword) && /[a-z]/.test(form.newPassword) && /\d/.test(form.newPassword);
+  const canSubmit = form.currentPassword && meetsRules && passwordsMatch && !isSameAsOld && !saving;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -63,7 +65,7 @@ export default function CustomerChangePasswordPage() {
       setSaving(true);
       const { data } = await axiosInstance.put(
         "/customer/profile/change-password",
-        { currentPassword: form.currentPassword, newPassword: form.newPassword },
+        { currentPassword: form.currentPassword, newPassword: form.newPassword, confirmPassword: form.confirmPassword },
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (data.success) {

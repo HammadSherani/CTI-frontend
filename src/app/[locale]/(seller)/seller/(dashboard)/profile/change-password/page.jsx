@@ -54,7 +54,9 @@ export default function SellerChangePasswordPage() {
   const strength = getPasswordStrength(form.newPassword);
   const passwordsMatch = form.newPassword && form.confirmPassword && form.newPassword === form.confirmPassword;
   const isSameAsOld = form.currentPassword && form.newPassword && form.currentPassword === form.newPassword;
-  const canSubmit = form.currentPassword && form.newPassword.length >= 6 && passwordsMatch && !isSameAsOld && !saving;
+  // the same rules the server applies
+  const meetsRules = form.newPassword.length >= 8 && /[A-Z]/.test(form.newPassword) && /[a-z]/.test(form.newPassword) && /\d/.test(form.newPassword);
+  const canSubmit = form.currentPassword && meetsRules && passwordsMatch && !isSameAsOld && !saving;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -64,7 +66,7 @@ export default function SellerChangePasswordPage() {
       setSaving(true);
       const { data } = await axiosInstance.post(
         "/seller/auth/change-password",
-        { currentPassword: form.currentPassword, newPassword: form.newPassword },
+        { currentPassword: form.currentPassword, newPassword: form.newPassword, confirmPassword: form.confirmPassword },
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (data.success) {
@@ -159,8 +161,8 @@ export default function SellerChangePasswordPage() {
               </p>
               <ul className="text-xs text-blue-600 space-y-1">
                 <li className="flex items-center gap-1.5">
-                  <Icon icon={form.newPassword.length >= 6 ? "heroicons:check-circle-solid" : "heroicons:minus-circle"} className={`w-3.5 h-3.5 ${form.newPassword.length >= 6 ? "text-green-500" : "text-blue-400"}`} />
-                  At least 6 characters
+                  <Icon icon={form.newPassword.length >= 8 ? "heroicons:check-circle-solid" : "heroicons:minus-circle"} className={`w-3.5 h-3.5 ${form.newPassword.length >= 8 ? "text-green-500" : "text-blue-400"}`} />
+                  At least 8 characters
                 </li>
                 <li className="flex items-center gap-1.5">
                   <Icon icon={/[A-Z]/.test(form.newPassword) ? "heroicons:check-circle-solid" : "heroicons:minus-circle"} className={`w-3.5 h-3.5 ${/[A-Z]/.test(form.newPassword) ? "text-green-500" : "text-blue-400"}`} />

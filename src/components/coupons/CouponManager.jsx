@@ -149,7 +149,7 @@ export default function CouponManager({ role = "seller", shop }) {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <p className="text-sm text-gray-500">
           {isAdmin
-            ? "Platform coupons come out of the platform fee on sellers' products. You can also switch off or delete a seller's coupon."
+            ? "Your coupons work only on the platform's own products. You can also switch off or delete a seller's coupon."
             : "The discount comes out of your earnings, only on the products you select."}
         </p>
         <button type="button" onClick={() => setForm({})} className="h-11 px-5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold flex items-center justify-center gap-2 whitespace-nowrap">

@@ -21,10 +21,13 @@ function problems(form, coupon) {
   if (!form.products.length) e.products = "Select at least one product";
   if (form.expiresAt && form.expiresAt < today() && form.expiresAt !== day(coupon?.expiresAt)) e.expiresAt = "End date cannot be in the past";
   else if (form.expiresAt && form.startsAt && form.expiresAt < form.startsAt) e.expiresAt = "End date must be after the start date";
+  if (form.startsAt && form.startsAt < today() && form.startsAt !== day(coupon?.startsAt)) e.startsAt = "Start date cannot be in the past";
   const whole = (value) => value === "" || (Number.isInteger(Number(value)) && Number(value) >= 1);
   if (!whole(form.usageLimit)) e.usageLimit = "Total uses must be a whole number of 1 or more";
   if (!whole(form.perUserLimit)) e.perUserLimit = "Uses per customer must be a whole number of 1 or more";
   if (form.minOrderAmount !== "" && !(Number(form.minOrderAmount) >= 0)) e.minOrderAmount = "Minimum amount cannot be negative";
+  if (!e.usageLimit && !e.perUserLimit && form.usageLimit !== "" && Number(form.perUserLimit || 1) > Number(form.usageLimit)) e.perUserLimit = "Uses per customer cannot be more than the total uses";
+  if (!e.usageLimit && form.usageLimit !== "" && Number(form.usageLimit) < (coupon?.usedCount || 0)) e.usageLimit = `This coupon has already been used ${coupon.usedCount} times`;
   return e;
 }
 
@@ -142,12 +145,12 @@ export default function CouponForm({ base, shop, isAdmin, coupon, token, onClose
             <Field
               label="Discount (%) *"
               error={errors.discountPercent}
-              hint={isAdmin ? "On a seller's product it comes out of the platform fee, so never more than the fee" : "Taken off each selected product, from your earnings"}
+              hint={isAdmin ? "Taken off each selected product of the platform" : "Taken off each selected product, from your earnings"}
             >
               <input type="number" min={1} max={90} value={form.discountPercent} onChange={(e) => set("discountPercent", e.target.value)} placeholder="10" className={inputClass(errors.discountPercent)} />
             </Field>
             <Field label="Start date" error={errors.startsAt} hint="Empty: starts now">
-              <input type="date" value={form.startsAt} onChange={(e) => set("startsAt", e.target.value)} className={inputClass(errors.startsAt)} />
+              <input type="date" min={today()} value={form.startsAt} onChange={(e) => set("startsAt", e.target.value)} className={inputClass(errors.startsAt)} />
             </Field>
             <Field label="End date" error={errors.expiresAt} hint="Empty: no end. Valid until the end of this day">
               <input type="date" min={today()} value={form.expiresAt} onChange={(e) => set("expiresAt", e.target.value)} className={inputClass(errors.expiresAt)} />
@@ -177,7 +180,7 @@ export default function CouponForm({ base, shop, isAdmin, coupon, token, onClose
               {loading ? (
                 <p className="p-4 text-sm text-gray-400 flex items-center gap-2"><Icon icon="mdi:loading" className="animate-spin" /> Loading products...</p>
               ) : shown.length === 0 ? (
-                <p className="p-4 text-sm text-gray-400">{products.length ? "No product matches your search" : "There are no products yet"}</p>
+                <p className="p-4 text-sm text-gray-400">{products.length ? "No product matches your search" : `You have no ${shop === "refurbished" ? "approved refurbished" : "marketplace"} products yet`}</p>
               ) : (
                 shown.map((p) => (
                   <label key={p._id} className="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-gray-50">
