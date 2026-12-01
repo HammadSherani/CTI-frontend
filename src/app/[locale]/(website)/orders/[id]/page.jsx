@@ -15,7 +15,7 @@ import ReturnItemPicker, { canRequestReturn, initialReturnUnits, selectedReturnI
 import useReturnWindow from '@/hooks/useReturnWindow';
 import { OrderItemReviewButton, REVIEW_BASE } from '@/components/website/ProductReview';
 import CouponDiscountRow from "@/components/coupons/CouponDiscountRow";
-import { itemsBeforeCoupon } from "@/helper/coupon";
+import { itemsBeforeCoupon, couponDiscount } from "@/helper/coupon";
 
 /* ══════════════════════════════════════════
    STATUS HELPERS
@@ -620,6 +620,8 @@ export default function OrderDetailPage() {
   const currentStepIdx = TIMELINE_STEPS.indexOf(order.orderStatus?.toLowerCase());
   const isCancelled = order.orderStatus === 'cancelled';
   const subtotal = itemsBeforeCoupon(order);
+  // only shipping that is really part of the total: the courier fee a seller pays is not the customer's
+  const shippingCharged = Math.max(0, Math.round(((order.totalAmount || 0) - (subtotal - couponDiscount(order) - (order.discount || 0))) * 100) / 100);
   const shipment = isRefurbishedMode ? order.shipment : null;
   const shipmentCreated = shipment?.status === 'created';
 
@@ -830,7 +832,7 @@ export default function OrderDetailPage() {
               <CouponDiscountRow order={order} />
               <div className="flex justify-between text-gray-600">
                 <span>Shipping</span>
-                <span>{(order.shippingFee ?? 10) === 0 ? 'Free' : formatCurrency(order.shippingFee ?? 10)}</span>
+                <span>{shippingCharged > 0 ? formatCurrency(shippingCharged) : 'Free'}</span>
               </div>
               {order.discount > 0 && (
                 <div className="flex justify-between text-emerald-600">

@@ -21,17 +21,6 @@ import { nationalDigits } from '@/helper/phone';
 import { formatCurrency } from '@/helper/currencyFormatter';
 import CheckoutCoupon from '@/components/coupons/CheckoutCoupon';
 
-// Delivery and courier labels work in Turkey only; the form keeps the 10 digit national number
-const toTurkishMobile = (value) => {
-  const digits = String(value || '').replace(/\D/g, '').replace(/^00/, '').replace(/^90(?=5)/, '').replace(/^0/, '');
-  return /^5\d{9}$/.test(digits) ? digits : '';
-};
-
-// Cards are entered only in iyzico's form. Older versions of this page kept card fields in the
-// saved form, so they are still stripped from what is read back.
-const CARD_FIELDS = ['cardHolder', 'cardNumber', 'expiry', 'cvv'];
-const withoutCard = (data) => Object.fromEntries(Object.entries(data).filter(([key]) => !CARD_FIELDS.includes(key)));
-
 // ── Yup Validation Schema ─────────────────────────────────────────────────────
 const checkoutSchema = yup.object().shape({
   firstName: yup.string().required('First Name is required'),
@@ -157,10 +146,10 @@ export default function CheckoutPage() {
 
   // ── Form State ──────────────────────────────────────────────────────────────
   const [form, setForm] = useState({
-    firstName: auth?.user?.firstName || auth?.user?.name || '',
-    lastName: auth?.user?.lastName || '',
+    firstName: '',
+    lastName: '',
     email: auth?.user?.email || '',
-    phone: toTurkishMobile(auth?.user?.phone),
+    phone: '',
     address: '',
     // Location
     countryCode: 'TR',
@@ -214,29 +203,13 @@ export default function CheckoutPage() {
     }
   }, [fromCourier, courierDistricts, form.city]);
 
-  // ── Persist form to localStorage ─────────────────────────────────────────────
+  // ── The form starts empty; the e-mail is the account's (that box cannot be typed in) ──
   useEffect(() => {
-    const savedForm = localStorage.getItem('checkout_form_data');
-    if (savedForm) {
-      try {
-        const parsed = JSON.parse(savedForm);
-        setForm(f => ({
-          ...f,
-          ...withoutCard(parsed), // also ignores a card saved by the earlier version
-          countryCode: parsed.countryCode || 'TR',
-          country: parsed.country || 'Turkey',
-          email: auth?.user?.email || parsed.email || '',
-          firstName: auth?.user?.firstName || parsed.firstName || '',
-          lastName: auth?.user?.lastName || parsed.lastName || '',
-          phone: toTurkishMobile(auth?.user?.phone) || parsed.phone || '',
-        }));
-      } catch (_) { }
-    }
-  }, [auth?.user]);
+    if (auth?.user?.email) setForm(f => ({ ...f, email: auth.user.email }));
+  }, [auth?.user?.email]);
 
-  useEffect(() => {
-    localStorage.setItem('checkout_form_data', JSON.stringify(withoutCard(form)));
-  }, [form]);
+  // addresses an earlier version kept in this browser are cleared
+  useEffect(() => { localStorage.removeItem('checkout_form_data'); }, []);
 
   // ── Load items (Buy Now vs Cart) ──────────────────────────────────────────────
   useEffect(() => {
@@ -310,7 +283,6 @@ export default function CheckoutPage() {
         if (stopped) return;
         const result = data?.data;
         if (result?.status === 'completed' && result.order) {
-          localStorage.removeItem('checkout_form_data');
           // The server already removed the bought items; other items stay in the cart
           dispatch(fetchCart());
           dispatch(fetchRefurbishedCart());

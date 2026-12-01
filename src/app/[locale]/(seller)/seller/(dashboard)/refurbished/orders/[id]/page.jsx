@@ -682,21 +682,6 @@ export default function AdminRefurbishedOrderDetailPage() {
                 <span className="font-semibold text-gray-800">{formatCurrency(itemsBeforeCoupon(order))}</span>
               </div>
               <CouponDiscountRow order={order} />
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500 flex items-center gap-1.5">
-                  <Icon icon="mdi:truck-outline" className="w-4 h-4" />Shipping
-                </span>
-                {shipmentCreated ? (
-                  <span className="font-semibold text-gray-800">
-                    {formatCurrency(order.shippingFee)}
-                    <span className="ml-1.5 text-xs font-semibold text-red-600">(you paid {formatCurrency(paid.total)})</span>
-                  </span>
-                ) : calculatedShippingCost > 0 ? (
-                  <span className="font-semibold text-red-600">+{calculatedShippingCost.toFixed(2)} TRY (Est)</span>
-                ) : (
-                  <span className="text-xs text-gray-400 italic">Pending shipment</span>
-                )}
-              </div>
               <div className="flex justify-between text-sm border-t border-gray-100 pt-3">
                 <span className="font-bold text-gray-700">Total (customer paid)</span>
                 <span className="font-extrabold text-gray-900">{formatCurrency(order.totalAmount)}</span>
@@ -704,6 +689,24 @@ export default function AdminRefurbishedOrderDetailPage() {
               <div className="flex justify-between text-sm bg-amber-50 border border-amber-100 rounded-xl px-4 py-2.5">
                 <span className="text-amber-700 font-semibold">Platform Fee (deducted)</span>
                 <span className="font-bold text-amber-600">-{formatCurrency(platformFee)}</span>
+              </div>
+              {/* the customer pays no courier fee: the part taken from these earnings is subtracted here */}
+              <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-2.5 text-sm">
+                <div className="flex justify-between gap-3">
+                  <span className="text-red-700 font-semibold flex items-center gap-1.5">
+                    <Icon icon="mdi:truck-outline" className="w-4 h-4" />Courier fee (deducted)
+                  </span>
+                  {shipmentCreated ? (
+                    <span className="font-bold text-red-600">-{formatCurrency(paid.fromOrder)}</span>
+                  ) : calculatedShippingCost > 0 ? (
+                    <span className="font-bold text-red-600">-{formatCurrency(calculatedShippingCost)} (Est)</span>
+                  ) : (
+                    <span className="text-xs text-gray-400 italic">Pending shipment</span>
+                  )}
+                </div>
+                {shipmentCreated && paid.total > paid.fromOrder && (
+                  <p className="mt-1 text-xs text-red-600">You also paid {formatCurrency(paid.total - paid.fromOrder)} from your wallet or card.</p>
+                )}
               </div>
               <div className="flex justify-between items-center bg-emerald-50 border border-emerald-100 rounded-xl px-4 py-3">
                 <span className="text-emerald-800 font-bold">Your Earnings</span>

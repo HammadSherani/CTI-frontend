@@ -30,7 +30,7 @@ function EarningCard({ icon, label, value, sub, color, loading }) {
         {loading ? (
           <div className="h-7 w-28 bg-gray-200 animate-pulse rounded mt-1" />
         ) : (
-          <p className="text-2xl font-extrabold text-gray-900 mt-0.5 truncate">{value}</p>
+          <p className="text-2xl font-extrabold text-gray-900 mt-0.5 break-words">{value}</p>
         )}
         {sub && <p className="text-[10px] text-gray-400 mt-0.5">{sub}</p>}
       </div>
@@ -161,7 +161,7 @@ export default function RefurbishedEarningsPage() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <EarningCard
           icon="mdi:currency-try"
           label="Total Sales"
@@ -190,7 +190,7 @@ export default function RefurbishedEarningsPage() {
           icon="solar:clock-circle-bold"
           label="On Hold"
           value={fmt(overview?.onHoldRevenue)}
-          sub="Not delivered yet"
+          sub="Sales not delivered yet, sellers' share included"
           color="text-purple-500"
           loading={loadingOv}
         />
@@ -280,8 +280,8 @@ export default function RefurbishedEarningsPage() {
                     <th className="px-6 py-3">Date</th>
                     <th className="px-6 py-3">Status</th>
                     <th className="px-6 py-3 text-right">Sub Total</th>
-                    <th className="px-6 py-3 text-right">Shipping</th>
-                    <th className="px-6 py-3 text-right">Total</th>
+                    <th className="px-6 py-3 text-right">Total (customer paid)</th>
+                    <th className="px-6 py-3 text-right border-l border-gray-200">Courier Fee<span className="block text-[9px] font-normal text-gray-400">not in total</span></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
@@ -305,8 +305,8 @@ export default function RefurbishedEarningsPage() {
                         </span>
                       </td>
                       <td className="px-6 py-3 text-right text-gray-600">{fmt(ord.subTotal)}</td>
-                      <td className="px-6 py-3 text-right text-amber-600">{fmt(ord.shippingFee)}</td>
                       <td className="px-6 py-3 text-right font-extrabold text-gray-900">{fmt(ord.totalAmount)}</td>
+                      <td className="px-6 py-3 text-right text-amber-600 border-l border-gray-100">{ord.shippingFee > 0 ? fmt(ord.shippingFee) : "—"}</td>
                     </tr>
                   ))}
                 </tbody>

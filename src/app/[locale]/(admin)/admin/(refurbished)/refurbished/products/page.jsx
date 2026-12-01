@@ -189,21 +189,33 @@ export default function RefurbishedProductsPage() {
       key: "stock",
       header: "Stock",
       cell: (row) => {
-        // Total across ALL variants (matches the variants management page's
-        // total) — a single variant's stock isn't a useful "how much of this
-        // product do I have" number when there's more than one variant/color.
-        const stock = (row.variants || []).reduce((sum, v) => sum + (v.stock || 0), 0);
+        // total of all options, then what each option has now (the customer page shows one option at a time)
+        const variants = row.variants || [];
+        const stock = variants.reduce((sum, v) => sum + (v.stock || 0), 0);
+        const options = variants.filter((v) => v.attributes?.length);
         return (
-          <span
-            className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${stock === 0
-              ? "bg-red-50 text-red-600"
-              : stock < 5
-                ? "bg-amber-50 text-amber-600"
-                : "bg-emerald-50 text-emerald-600"
-              }`}
-          >
-            {stock} in stock
-          </span>
+          <div className="space-y-1.5">
+            <span
+              className={`inline-block px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap ${stock === 0
+                ? "bg-red-50 text-red-600"
+                : stock < 5
+                  ? "bg-amber-50 text-amber-600"
+                  : "bg-emerald-50 text-emerald-600"
+                }`}
+            >
+              {options.length > 1 ? `Total: ${stock}` : `${stock} in stock`}
+            </span>
+            {options.length > 1 && (
+              <ul className="max-h-32 overflow-y-auto space-y-0.5 text-[11px] text-gray-600">
+                {options.map((v) => (
+                  <li key={v._id} className="flex justify-between gap-3 whitespace-nowrap">
+                    <span>{v.attributes.map((a) => a.value).join(" / ")}{v.isActive === false ? " (off)" : ""}</span>
+                    <span className={`font-bold ${v.stock > 0 ? "text-gray-800" : "text-red-600"}`}>{v.stock || 0}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         );
       },
     },
