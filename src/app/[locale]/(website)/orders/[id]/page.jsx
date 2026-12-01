@@ -16,6 +16,7 @@ import useReturnWindow from '@/hooks/useReturnWindow';
 import { OrderItemReviewButton, REVIEW_BASE } from '@/components/website/ProductReview';
 import CouponDiscountRow from "@/components/coupons/CouponDiscountRow";
 import { itemsBeforeCoupon, couponDiscount } from "@/helper/coupon";
+import { returnAmounts } from "@/helper/returnAmount";
 
 /* ══════════════════════════════════════════
    STATUS HELPERS
@@ -914,6 +915,12 @@ export default function OrderDetailPage() {
                         </p>
                         {ret.returnStatus === 'rejected' && ret.rejectionReason && (
                           <p className="text-xs font-semibold">Reason: {ret.rejectionReason}</p>
+                        )}
+                        {isRefurbishedMode && ret.returnStatus !== 'rejected' && (
+                          <p className="text-xs font-semibold">
+                            {ret.paymentStatus === 'REFUNDED' ? 'Refunded' : 'Refund amount'}: {formatCurrency(returnAmounts(ret).refund)}
+                            {returnAmounts(ret).courier > 0 && ` (courier fee ${formatCurrency(returnAmounts(ret).courier)} is not refunded)`}
+                          </p>
                         )}
                         {ret.returnStatus === 'approved' && ret.paymentStatus && (
                           <p className="text-xs font-semibold">{ret.paymentStatus === 'REFUNDED' ? 'Refund sent to your card' : 'Your refund is being processed'}</p>

@@ -9,6 +9,7 @@ import { useSelector } from "react-redux";
 import { DataTable } from "@/components/partials/admin/ecom/DataTable";
 import SummaryCards from "@/components/partials/admin/ecom/SummaryCards";
 import { formatCurrency } from "@/helper/currencyFormatter";
+import { returnAmounts, refundLabel } from "@/helper/returnAmount";
 import moment from "moment";
 import { errorText } from "@/helper/errorText";
 
@@ -71,9 +72,10 @@ function DetailModal({ ret, onClose }) {
               ["Customer",   ret.customerName],
               ["Product",    ret.productName],
               ["Barcode",    ret.barcode || "—"],
-              ["Price",      formatCurrency(ret.price)],
+              ["Returned items", formatCurrency(returnAmounts(ret).value)],
               ["Qty",        ret.quantity],
-              ["Seller Earnings", formatCurrency(ret.sellerEarnings)],
+              ["Your cut (after courier fee)", formatCurrency(returnAmounts(ret).sellerCut)],
+              [refundLabel(ret), formatCurrency(ret.returnStatus === "rejected" ? 0 : returnAmounts(ret).refund)],
               ["Created",    moment(ret.createdAt).format("DD MMM YYYY, hh:mm A")],
             ].map(([label, value]) => (
               <div key={label}>
@@ -165,7 +167,7 @@ function DetailModal({ ret, onClose }) {
 
 function ApproveModal({ ret, onClose, onConfirm, loading }) {
   const [notes, setNotes] = useState("");
-  const amountToCut = ret?.sellerEarnings || ret?.price || 0;
+  const amountToCut = returnAmounts(ret).sellerCut;
   return (
     <Modal open={!!ret} onClose={onClose} title="Approve Return">
       {ret && (
@@ -359,9 +361,9 @@ export default function SellerReturnsPage() {
       header: "Price / Earnings",
       cell: (row) => (
         <div className="flex flex-col gap-0.5">
-          <span className="font-bold text-gray-900 text-sm">{formatCurrency(row.price || 0)}</span>
+          <span className="font-bold text-gray-900 text-sm">{formatCurrency(returnAmounts(row).value)}</span>
           <span className="text-xs text-amber-600 font-semibold">
-            Your cut: {formatCurrency(row.sellerEarnings || 0)}
+            Your cut: {formatCurrency(returnAmounts(row).sellerCut)}
           </span>
         </div>
       ),

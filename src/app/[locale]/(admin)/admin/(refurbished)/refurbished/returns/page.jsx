@@ -10,6 +10,8 @@ import { CustomDropdown } from "@/components/partials/admin/ecom/Dropdown";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import moment from "moment";
+import { formatCurrency } from "@/helper/currencyFormatter";
+import { returnAmounts, refundLabel } from "@/helper/returnAmount";
 
 const STATUS_OPTIONS = [
   { label: "All", value: "" },
@@ -34,6 +36,7 @@ function ReturnDetailModal({ returnRequest, onClose, onActionSuccess }) {
   const [rejectReason, setRejectReason] = useState("");
   const [activeAction, setActiveAction] = useState(null); // 'reject' | null
 
+  const amounts = returnAmounts(returnRequest);
   const isPending = returnRequest.returnStatus === "requested";
   const isShipped = returnRequest.returnStatus === "shipped";
   const isSettled = ["approved", "rejected"].includes(returnRequest.returnStatus);
@@ -143,6 +146,8 @@ function ReturnDetailModal({ returnRequest, onClose, onActionSuccess }) {
                   <tr>
                     <th className="px-4 py-2.5">Product</th>
                     <th className="px-4 py-2.5 text-center">Qty</th>
+                    <th className="px-4 py-2.5 text-right">Price</th>
+                    <th className="px-4 py-2.5 text-right">Amount</th>
                     <th className="px-4 py-2.5">Reason</th>
                   </tr>
                 </thead>
@@ -155,6 +160,8 @@ function ReturnDetailModal({ returnRequest, onClose, onActionSuccess }) {
                           {prod.title || item.productName || "Refurbished Device"}
                         </td>
                         <td className="px-4 py-3 text-center font-bold text-gray-700">{item.quantity}</td>
+                        <td className="px-4 py-3 text-right text-gray-600 whitespace-nowrap">{formatCurrency(item.price)}</td>
+                        <td className="px-4 py-3 text-right font-bold text-gray-800 whitespace-nowrap">{formatCurrency((item.price || 0) * (item.quantity || 1))}</td>
                         <td className="px-4 py-3 text-gray-500 italic">
                           {item.reason || "—"}
                         </td>
@@ -163,6 +170,26 @@ function ReturnDetailModal({ returnRequest, onClose, onActionSuccess }) {
                   })}
                 </tbody>
               </table>
+            </div>
+          </div>
+
+          {/* Amounts */}
+          <div className="border border-gray-100 rounded-2xl p-4 space-y-2">
+            <div className="flex justify-between">
+              <span className="text-gray-500">Returned items</span>
+              <span className="font-bold text-gray-800">{formatCurrency(amounts.value)}</span>
+            </div>
+            {amounts.courier > 0 && (
+              <div className="flex justify-between">
+                <span className="text-gray-500">Courier fee (not refunded)</span>
+                <span className="font-bold text-red-600">-{formatCurrency(amounts.courier)}</span>
+              </div>
+            )}
+            <div className="flex justify-between border-t border-gray-100 pt-2 text-sm">
+              <span className="font-bold text-gray-700">{refundLabel(returnRequest)}</span>
+              <span className="font-extrabold text-emerald-700">
+                {formatCurrency(returnRequest.returnStatus === "rejected" ? 0 : amounts.refund)}
+              </span>
             </div>
           </div>
 
@@ -398,6 +425,20 @@ export default function RefurbishedReturnsPage() {
           {row.items?.length || 0} item(s)
         </span>
       ),
+    },
+    {
+      header: "Amount",
+      accessor: (row) => {
+        const amounts = returnAmounts(row);
+        return (
+          <div className="whitespace-nowrap">
+            <p className="font-bold text-gray-800 text-xs">{formatCurrency(amounts.value)}</p>
+            <p className="text-[10px] text-gray-500">
+              {refundLabel(row)}{row.returnStatus === "rejected" ? "" : `: ${formatCurrency(amounts.refund)}`}
+            </p>
+          </div>
+        );
+      },
     },
     {
       header: "Status",
