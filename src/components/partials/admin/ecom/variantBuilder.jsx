@@ -305,7 +305,7 @@ function DefaultVariantPanel({ row, updateRow, errors, product, mainPhotos, drop
       <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 flex gap-2.5 items-start">
         <Icon icon="mdi:lightning-bolt" className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
         <p className="text-[11px] text-blue-850 leading-relaxed">
-          If you add variants, they start with this price, stock and discount. Every color needs at least one photo of its own.
+          If you add variants, they start with this price and discount, and with stock 0. Every color needs at least one photo of its own.
         </p>
       </div>
 

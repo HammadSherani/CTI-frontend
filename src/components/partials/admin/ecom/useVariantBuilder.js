@@ -85,6 +85,18 @@ export const appendVariantImages = (formData, rows) => {
   formData.append("imageTargets", JSON.stringify(targets));
 };
 
+/** Combinations of the saved options that have no saved variant (never added, or removed) */
+const unsavedKeys = (variants) => {
+  const saved = (variants || []).filter((v) => v.attributes?.length);
+  const keyOf = (attrs) => makeComboKey(attrs.map((a) => ({ name: a.name, label: a.value })));
+  const values = {};
+  saved.forEach((v) => v.attributes.forEach((a) => { (values[a.name] ||= new Set()).add(a.value); }));
+  if (!saved.length) return new Set();
+  const savedKeys = new Set(saved.map((v) => keyOf(v.attributes)));
+  const all = cartesian(Object.entries(values).map(([name, set]) => [...set].map((value) => ({ name, value }))));
+  return new Set(all.map(keyOf).filter((key) => !savedKeys.has(key)));
+};
+
 /* ────────────────────────────────────────────────────────────
    HOOK
 ──────────────────────────────────────────────────────────── */
@@ -96,7 +108,7 @@ export function useVariantBuilder(initialVariants = [], product = null) {
   const fallbackRow = useMemo(() => {
     const defaultVariant = initialVariants?.find(v => v.isDefault || !v.attributes?.length) || initialVariants?.[0];
     const basePrice = defaultVariant ? String(defaultVariant.price || "") : String(product?.summary?.minSalePrice || product?.summary?.minPrice || product?.price || "");
-    const baseStock = defaultVariant ? String(defaultVariant.stock || "") : String(product?.stock || "");
+    const baseStock = defaultVariant ? String(defaultVariant.stock ?? 0) : String(product?.stock || 0);
     const baseDiscount = defaultVariant ? String(defaultVariant.discountPercentage || "") : String(product?.discountPercentage || "");
     const baseImages = defaultVariant ? (defaultVariant.images || []) : [];
 
@@ -168,8 +180,13 @@ export function useVariantBuilder(initialVariants = [], product = null) {
     return seed;
   });
 
-  /* ── Explicitly removed combo keys (user clicked ✕ on a row) ── */
-  const [excludedKeys, setExcludedKeys] = useState(() => new Set());
+  /* ── Combo keys without a row: removed with ✕, or not among the saved variants ── */
+  const [excludedKeys, setExcludedKeys] = useState(() => unsavedKeys(initialVariants));
+
+  /** Unticking or ticking a value brings back its combinations */
+  const restoreValue = useCallback((type, label) => {
+    setExcludedKeys((prev) => new Set([...prev].filter((key) => !key.split("|").includes(`${type}:${label}`))));
+  }, []);
 
   /* ──────────────────────────────────────────────────
      COMPUTED ROWS
@@ -217,6 +234,7 @@ export function useVariantBuilder(initialVariants = [], product = null) {
           ...liveDefaultRow,
           _id: undefined, // Do NOT inherit the ID of the default variant
           sku: "", // Reset SKU because SKUs must be unique for each variant
+          stock: "0", // another variant's pieces are not this one's
           // no photos of its own yet: the store shows the product's main photos
           existingImages: [],
           imageFiles: [],
@@ -271,11 +289,11 @@ export function useVariantBuilder(initialVariants = [], product = null) {
     const skus = new Map();
     rows.forEach((r, idx) => {
       const row = rows.length > 1 ? `${r.label || `Variant ${idx + 1}`}: ` : "";
-      const stock = Number(r.stock);
+      const stock = Number(r.stock || 0); // empty means 0
       const discount = Number(r.discountPercentage || 0);
       if (r.price !== "" && r.price !== undefined && !(Number(r.price) >= 0))
         errors[`${r.key}_price`] = `${row}price must be a number of 0 or more`;
-      if (r.stock === "" || !Number.isInteger(stock) || stock < 0)
+      if (!Number.isInteger(stock) || stock < 0)
         errors[`${r.key}_stock`] = `${row}enter the stock as a whole number of 0 or more`;
       if (!(discount >= 0 && discount <= 90))
         errors[`${r.key}_discount`] = `${row}discount must be between 0 and 90%`;
@@ -336,6 +354,7 @@ export function useVariantBuilder(initialVariants = [], product = null) {
 
   /** Toggle a specific value within an attribute type */
   const toggleAttrValue = useCallback((type, val) => {
+    restoreValue(type, val.label);
     setSelectedAttrs((prev) => {
       const list = prev[type] || [];
       const exists = list.find((v) => v.label === val.label);
@@ -344,24 +363,26 @@ export function useVariantBuilder(initialVariants = [], product = null) {
         [type]: exists ? list.filter((v) => v.label !== val.label) : [...list, val],
       };
     });
-  }, []);
+  }, [restoreValue]);
 
   /** Add a custom value (from free-text input) */
   const addCustomValue = useCallback((type, val) => {
+    restoreValue(type, val.label);
     setSelectedAttrs((prev) => {
       const list = prev[type] || [];
       if (list.find((v) => v.label === val.label)) return prev;
       return { ...prev, [type]: [...list, val] };
     });
-  }, []);
+  }, [restoreValue]);
 
   /** Remove a specific value label from a type */
   const removeAttrValue = useCallback((type, label) => {
+    restoreValue(type, label);
     setSelectedAttrs((prev) => ({
       ...prev,
       [type]: (prev[type] || []).filter((v) => v.label !== label),
     }));
-  }, []);
+  }, [restoreValue]);
 
   /** What is stored for a row: its values as shown, without the computed ones */
   const dataOf = useCallback((key) => {
