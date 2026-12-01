@@ -16,7 +16,6 @@ import { errorText } from "@/helper/errorText";
 const TABS = [
   { id: "",          label: "All Returns",      icon: "mdi:package-variant-closed-remove" },
   { id: "requested", label: "New Requests",     icon: "mdi:inbox-arrow-down-outline" },
-  { id: "shipped",   label: "Shipped Back",     icon: "mdi:truck-delivery-outline" },
   { id: "approved",  label: "Approved",         icon: "mdi:check-circle-outline" },
   { id: "rejected",  label: "Rejected",         icon: "mdi:close-circle-outline" },
 ];
@@ -263,7 +262,7 @@ export default function SellerReturnsPage() {
   // Read ?tab= from URL so dashboard "Pending Refunds" link lands on the "New Requests" tab
   const [activeTab,  setActiveTab] = useState(() => {
     const t = searchParams?.get("tab") || "";
-    const valid = ["", "requested", "shipped", "approved", "rejected"];
+    const valid = ["", "requested", "approved", "rejected"];
     return valid.includes(t) ? t : "";
   });
 

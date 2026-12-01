@@ -16,7 +16,6 @@ import { returnAmounts, refundLabel } from "@/helper/returnAmount";
 const STATUS_OPTIONS = [
   { label: "All", value: "" },
   { label: "Requested", value: "requested" },
-  { label: "Shipped Back", value: "shipped" },
   { label: "Approved", value: "approved" },
   { label: "Rejected", value: "rejected" },
 ];
@@ -51,15 +50,6 @@ function ReturnDetailModal({ returnRequest, onClose, onActionSuccess }) {
     }
     finally { setSubmitting(false); }
   };
-
-  const handleMarkShipped = () => run(async () => {
-    const { data } = await axiosInstance.post(
-      "/admin/refurbish/returns/update-status",
-      { returnId: returnRequest._id, status: "shipped", adminNotes },
-      { headers: { Authorization: `Bearer ${token}` } }
-    );
-    if (data.success) { toast.success("Marked as shipped back"); onActionSuccess(); onClose(); }
-  });
 
   const handleApprove = () => run(async () => {
     if (!window.confirm("Approve this return and refund the customer? This cannot be undone.")) return;
@@ -234,22 +224,6 @@ function ReturnDetailModal({ returnRequest, onClose, onActionSuccess }) {
 
               {activeAction === null && (
                 <div className="p-4 grid gap-2.5">
-                  {isPending && (
-                    <button
-                      disabled={submitting}
-                      onClick={handleMarkShipped}
-                      className="group w-full flex items-center gap-3 p-3 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 transition-colors text-left disabled:opacity-60"
-                    >
-                      <div className="w-8 h-8 rounded-lg bg-amber-100 group-hover:bg-amber-200 flex items-center justify-center flex-shrink-0 transition-colors">
-                        <Icon icon="solar:delivery-bold" className="w-4 h-4 text-amber-600" />
-                      </div>
-                      <div>
-                        <p className="font-bold text-amber-700 text-xs">Mark as Shipped Back</p>
-                        <p className="text-amber-600/70 text-[10px]">Customer has sent the item back to you</p>
-                      </div>
-                      {submitting && <Icon icon="mdi:loading" className="animate-spin ml-auto text-amber-500" />}
-                    </button>
-                  )}
 
                   <button
                     disabled={submitting}
@@ -470,7 +444,6 @@ export default function RefurbishedReturnsPage() {
   const cards = [
     { label: "Total Returns", value: summary.total || 0, icon: "solar:refresh-circle-linear", color: "#3b82f6" },
     { label: "Requested", value: summary.requested || 0, icon: "solar:clock-circle-linear", color: "#f97316" },
-    { label: "Shipped Back", value: summary.shipped || 0, icon: "solar:delivery-linear", color: "#8b5cf6" },
     { label: "Approved", value: summary.approved || 0, icon: "solar:check-circle-linear", color: "#10b981" },
     { label: "Rejected", value: summary.rejected || 0, icon: "solar:close-circle-linear", color: "#ef4444" },
   ];

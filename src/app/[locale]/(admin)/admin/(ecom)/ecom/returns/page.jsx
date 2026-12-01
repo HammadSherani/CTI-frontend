@@ -16,7 +16,6 @@ import { formatCurrency } from "@/helper/currencyFormatter";
 const RETURN_TABS = [
   { id: "",          label: "All Returns",        icon: "mdi:package-variant-closed-remove" },
   { id: "requested", label: "Return Requests",    icon: "mdi:inbox-arrow-down-outline" },
-  { id: "shipped",   label: "Shipped Returns",    icon: "mdi:truck-delivery-outline" },
   { id: "approved",  label: "Approved Returns",   icon: "mdi:check-circle-outline" },
   { id: "rejected",  label: "Rejected Returns",   icon: "mdi:close-circle-outline" },
   { id: "__cr__",    label: "Customer Requests",  icon: "mdi:message-text-outline" },
