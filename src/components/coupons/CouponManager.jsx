@@ -93,7 +93,7 @@ export default function CouponManager({ role = "seller", shop }) {
       cell: (row) => (
         <div>
           <p className="text-sm text-gray-700">{row.usedCount} / {row.usageLimit || "∞"}</p>
-          <p className="text-[11px] text-gray-400">{row.perUserLimit} per customer</p>
+          <p className="text-[11px] text-gray-400">{row.customerCount ?? 0} customer(s) · {row.perUserLimit} each</p>
         </div>
       ),
     },

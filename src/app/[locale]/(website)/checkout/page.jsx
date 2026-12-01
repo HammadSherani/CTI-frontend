@@ -156,9 +156,10 @@ export default function CheckoutPage() {
   const remainingCartCount = standardCartItems.length + refurbishedCartItems.length;
 
   // ── Form State ──────────────────────────────────────────────────────────────
+  const [firstWord, ...otherWords] = String(auth?.user?.name || '').trim().split(/\s+/);
   const [form, setForm] = useState({
-    firstName: auth?.user?.firstName || auth?.user?.name || '',
-    lastName: auth?.user?.lastName || '',
+    firstName: auth?.user?.firstName || firstWord || '',
+    lastName: auth?.user?.lastName || otherWords.join(' '),
     email: auth?.user?.email || '',
     phone: toTurkishMobile(auth?.user?.phone),
     address: '',
@@ -215,28 +216,56 @@ export default function CheckoutPage() {
   }, [fromCourier, courierDistricts, form.city]);
 
   // ── Persist form to localStorage ─────────────────────────────────────────────
+  // nothing is written until what was saved has been read, or the empty form would replace it
+  const [restored, setRestored] = useState(false);
   useEffect(() => {
     const savedForm = localStorage.getItem('checkout_form_data');
     if (savedForm) {
       try {
         const parsed = JSON.parse(savedForm);
-        setForm(f => ({
+        // another account's address on this device is not used
+        if (!parsed.email || !auth?.user?.email || parsed.email === auth.user.email) setForm(f => ({
           ...f,
           ...withoutCard(parsed), // also ignores a card saved by the earlier version
           countryCode: parsed.countryCode || 'TR',
           country: parsed.country || 'Turkey',
           email: auth?.user?.email || parsed.email || '',
           firstName: auth?.user?.firstName || parsed.firstName || '',
-          lastName: auth?.user?.lastName || parsed.lastName || '',
+          lastName: auth?.user?.lastName || parsed.lastName || f.lastName,
           phone: toTurkishMobile(auth?.user?.phone) || parsed.phone || '',
         }));
       } catch (_) { }
     }
+    setRestored(true);
   }, [auth?.user]);
 
   useEffect(() => {
-    localStorage.setItem('checkout_form_data', JSON.stringify(withoutCard(form)));
-  }, [form]);
+    if (restored) localStorage.setItem('checkout_form_data', JSON.stringify(withoutCard(form)));
+  }, [form, restored]);
+
+  // ── A returning customer on a new device: the last order's address, so the payment form can open ──
+  useEffect(() => {
+    if (!token || !restored || form.address) return;
+    axiosInstance
+      .get(isRefurbished ? '/refurbished/orders' : '/e-commerce/orders', { params: { limit: 1 }, headers: { Authorization: `Bearer ${token}` } })
+      .then(({ data }) => {
+        const last = data.data?.[0]?.shippingAddress;
+        if (!last?.addressLine || (last.countryCode && last.countryCode !== 'TR')) return;
+        // anything typed in the meantime stays
+        setForm(f => (f.address ? f : {
+          ...f,
+          phone: f.phone || toTurkishMobile(last.phone),
+          address: last.addressLine,
+          stateCode: last.stateCode || '',
+          state: last.state || '',
+          city: last.city || '',
+          postalCode: last.postalCode || '',
+        }));
+      })
+      .catch(() => { }); // the address is then typed in
+    // looked up once per visit, whatever is typed afterwards
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, restored, isRefurbished]);
 
   // ── Load items (Buy Now vs Cart) ──────────────────────────────────────────────
   useEffect(() => {
@@ -310,7 +339,6 @@ export default function CheckoutPage() {
         if (stopped) return;
         const result = data?.data;
         if (result?.status === 'completed' && result.order) {
-          localStorage.removeItem('checkout_form_data');
           // The server already removed the bought items; other items stay in the cart
           dispatch(fetchCart());
           dispatch(fetchRefurbishedCart());

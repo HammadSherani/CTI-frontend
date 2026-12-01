@@ -155,7 +155,7 @@ export default function CouponForm({ base, shop, isAdmin, coupon, token, onClose
             <Field label="End date" error={errors.expiresAt} hint="Empty: no end. Valid until the end of this day">
               <input type="date" min={today()} value={form.expiresAt} onChange={(e) => set("expiresAt", e.target.value)} className={inputClass(errors.expiresAt)} />
             </Field>
-            <Field label="Total uses" error={errors.usageLimit} hint="Empty: no limit">
+            <Field label="Total uses" error={errors.usageLimit} hint="How many orders may use it. With 1 per customer, this is the number of customers. Empty: no limit">
               <input type="number" min={1} value={form.usageLimit} onChange={(e) => set("usageLimit", e.target.value)} className={inputClass(errors.usageLimit)} />
             </Field>
             <Field label="Uses per customer" error={errors.perUserLimit}>
