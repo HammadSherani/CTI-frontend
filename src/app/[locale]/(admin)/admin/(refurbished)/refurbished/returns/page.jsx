@@ -179,12 +179,6 @@ function ReturnDetailModal({ returnRequest, onClose, onActionSuccess }) {
               <span className="text-gray-500">Returned items</span>
               <span className="font-bold text-gray-800">{formatCurrency(amounts.value)}</span>
             </div>
-            {amounts.courier > 0 && (
-              <div className="flex justify-between">
-                <span className="text-gray-500">Courier fee (not refunded)</span>
-                <span className="font-bold text-red-600">-{formatCurrency(amounts.courier)}</span>
-              </div>
-            )}
             <div className="flex justify-between border-t border-gray-100 pt-2 text-sm">
               <span className="font-bold text-gray-700">{refundLabel(returnRequest)}</span>
               <span className="font-extrabold text-emerald-700">

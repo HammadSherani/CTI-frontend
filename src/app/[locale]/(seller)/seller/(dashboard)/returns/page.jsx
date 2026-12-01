@@ -75,8 +75,8 @@ function DetailModal({ ret, onClose }) {
               ["Price",      formatCurrency(ret.price)],
               ["Qty",        ret.quantity],
               ["Platform Fee", formatCurrency(ret.platformFee || 0)],
-              ["Net Earnings Deduction", formatCurrency(Math.max(0, ret.sellerEarnings - (ret.shippingDeduction || 0)))],
-              ["Customer Refund", formatCurrency(Math.max(0, ret.sellerEarnings - (ret.shippingDeduction || 0)) + (ret.platformFee || 0))],
+              ["Net Earnings Deduction", formatCurrency(Math.max(0, ret.sellerEarnings || 0))],
+              ["Customer Refund", formatCurrency(Math.max(0, ret.sellerEarnings || 0) + (ret.platformFee || 0))],
               ["Created",    moment(ret.createdAt).format("DD MMM YYYY, hh:mm A")],
             ].map(([label, value]) => (
               <div key={label}>
@@ -124,8 +124,8 @@ function DetailModal({ ret, onClose }) {
               <div className="text-sm text-amber-800">
                 <p className="font-bold">Payment Deducted & Refunded</p>
                 <p className="mt-0.5">
-                  {formatCurrency(Math.max(0, ret.sellerEarnings - (ret.shippingDeduction || 0)))} has been cut from your wallet.
-                  The customer has been refunded a total of {formatCurrency(Math.max(0, ret.sellerEarnings - (ret.shippingDeduction || 0)) + (ret.platformFee || 0))}.
+                  {formatCurrency(Math.max(0, ret.sellerEarnings || 0))} has been cut from your wallet.
+                  The customer has been refunded a total of {formatCurrency(Math.max(0, ret.sellerEarnings || 0) + (ret.platformFee || 0))}.
                 </p>
               </div>
             </div>
@@ -167,7 +167,7 @@ function DetailModal({ ret, onClose }) {
 
 function ApproveModal({ ret, onClose, onConfirm, loading }) {
   const [notes, setNotes] = useState("");
-  const amountToCut = Math.max(0, ret?.sellerEarnings - (ret?.shippingDeduction || 0));
+  const amountToCut = Math.max(0, ret?.sellerEarnings || 0);
   const platformFee = ret?.platformFee || 0;
   const totalRefund = amountToCut + platformFee;
 

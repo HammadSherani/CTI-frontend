@@ -919,7 +919,6 @@ export default function OrderDetailPage() {
                         {isRefurbishedMode && ret.returnStatus !== 'rejected' && (
                           <p className="text-xs font-semibold">
                             {ret.paymentStatus === 'REFUNDED' ? 'Refunded' : 'Refund amount'}: {formatCurrency(returnAmounts(ret).refund)}
-                            {returnAmounts(ret).courier > 0 && ` (courier fee ${formatCurrency(returnAmounts(ret).courier)} is not refunded)`}
                           </p>
                         )}
                         {ret.returnStatus === 'approved' && ret.paymentStatus && (

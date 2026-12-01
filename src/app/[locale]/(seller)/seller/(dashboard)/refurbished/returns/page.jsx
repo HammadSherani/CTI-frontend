@@ -74,7 +74,7 @@ function DetailModal({ ret, onClose }) {
               ["Barcode",    ret.barcode || "—"],
               ["Returned items", formatCurrency(returnAmounts(ret).value)],
               ["Qty",        ret.quantity],
-              ["Your cut (after courier fee)", formatCurrency(returnAmounts(ret).sellerCut)],
+              ["Your cut", formatCurrency(returnAmounts(ret).sellerCut)],
               [refundLabel(ret), formatCurrency(ret.returnStatus === "rejected" ? 0 : returnAmounts(ret).refund)],
               ["Created",    moment(ret.createdAt).format("DD MMM YYYY, hh:mm A")],
             ].map(([label, value]) => (
@@ -124,7 +124,7 @@ function DetailModal({ ret, onClose }) {
               <div className="text-sm text-amber-800">
                 <p className="font-bold">Payment Deducted</p>
                 <p className="mt-0.5">
-                  Your earnings of {formatCurrency((ret.items || []).reduce((sum, i) => sum + Math.max(0, (i.sellerEarnings || 0) - (i.shippingDeduction || 0)), 0))} for
+                  Your earnings of {formatCurrency(returnAmounts(ret).sellerCut)} for
                   these items are taken back from your wallet to refund the customer.
                 </p>
               </div>

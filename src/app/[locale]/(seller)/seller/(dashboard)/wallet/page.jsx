@@ -267,7 +267,7 @@ export default function SellerWalletPage() {
             icon="mdi:wallet"
             iconBg="bg-emerald-100"
             iconColor="text-emerald-600"
-            sub="Ready to withdraw"
+            sub={(w.availableBalance || 0) < 0 ? "Owed for returns: taken from your next earnings" : "Ready to withdraw"}
           />
           <StatCard
             label="On Hold"
