@@ -107,7 +107,7 @@ function AcademyContentCreate() {
   const fetchCategories = async () => {
     try {
       setLoadingCategories(true);
-      const response = await axiosInstance.get('/admin/academic-category', {
+      const response = await axiosInstance.get('/admin/academic-category?limit=100', {
         headers: { Authorization: `Bearer ${token}` }
       });
       setCategories(response.data.data || []);
@@ -131,7 +131,7 @@ function AcademyContentCreate() {
     try {
       setLoadingSubCategories(true);
       // Dummy or real endpoint to fetch subcategories based on categoryId
-      const response = await axiosInstance.get(`/admin/academic-subcategory?categoryId=${catId}`, {
+      const response = await axiosInstance.get(`/admin/academic-subcategory?categoryId=${catId}&limit=100`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setSubCategories(response.data.data || []);

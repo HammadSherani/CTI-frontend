@@ -8,6 +8,8 @@ import { fetchCourseDetails as fetchCourseDetailsAction } from '@/store/academy'
 import Image from 'next/image'
 import SmallLoader from '@/components/SmallLoader'
 import axiosInstance from '@/config/axiosInstance'
+import handleError from '@/helper/handleError'
+import { toast } from 'react-toastify'
 
 export default function CoursePage() {
   const params = useParams()
@@ -33,7 +35,7 @@ export default function CoursePage() {
               console.error('Error fetching course details:', error);
               handleError(error);
               // setSubmitError('Failed to load orders');
-              toast.error('Failed to load orders');
+              toast.error('Failed to load course');
           } finally {
               setLoading(false);
           }

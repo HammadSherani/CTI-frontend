@@ -10,7 +10,6 @@ export default function ReviewCard({ review }) {
     ...(review.video?.url ? [{ url: review.video.url, type: 'video' }] : []),
   ];
   const name = review.userId ? (review.userId.name || 'Anonymous') : 'Anonymous';
-  const email = review.userId ? (review.userId.email || '') : '';
   return (
     <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm hover:shadow-md transition-shadow">
       <div className="flex items-start justify-between mb-3">
@@ -20,7 +19,6 @@ export default function ReviewCard({ review }) {
           </div>
           <div>
             <p className="font-semibold text-gray-800 text-sm">{name}</p>
-            <p className="text-gray-400 text-xs">{email}</p>
             <p className="text-gray-400 text-xs">{new Date(review.createdAt).toLocaleDateString()}</p>
           </div>
         </div>

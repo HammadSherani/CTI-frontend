@@ -21,6 +21,9 @@ const academySchema = yup.object().shape({
   category: yup
     .string()
     .required('Category is required'),
+  subCategory: yup
+    .string()
+    .required('SubCategory is required'),
   description: yup
     .string()
     .nullable(),
@@ -56,16 +59,50 @@ function AcademyContentEdit() {
     formState: { errors, isSubmitting },
     reset,
     setValue,
+    watch,
   } = useForm({
     resolver: yupResolver(academySchema),
     defaultValues: {
       title: '',
       category: '',
+      subCategory: '',
       description: '',
       image: null,
       videos: null,
     },
   });
+
+  const selectedCategory = watch('category');
+  const [subCategories, setSubCategories] = useState([]);
+  const [loadingSubCategories, setLoadingSubCategories] = useState(false);
+  const [savedSubCategory, setSavedSubCategory] = useState('');
+
+  // the subcategory list follows the chosen category
+  useEffect(() => {
+    if (!selectedCategory) {
+      setSubCategories([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        setLoadingSubCategories(true);
+        const response = await axiosInstance.get(`/admin/academic-subcategory?categoryId=${selectedCategory}&limit=100`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (cancelled) return;
+        const subs = response.data.data || [];
+        setSubCategories(subs);
+        // keep the saved subcategory when it belongs to this category, otherwise ask for a new one
+        setValue('subCategory', subs.some((s) => s._id === savedSubCategory) ? savedSubCategory : '');
+      } catch (error) {
+        if (!cancelled) setSubCategories([]);
+      } finally {
+        if (!cancelled) setLoadingSubCategories(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [selectedCategory, savedSubCategory]);
 
   // Fetch categories and content on mount
   useEffect(() => {
@@ -84,7 +121,7 @@ function AcademyContentEdit() {
   const fetchCategories = async () => {
     try {
       setLoadingCategories(true);
-      const response = await axiosInstance.get(`/admin/academic-category`, {
+      const response = await axiosInstance.get(`/admin/academic-category?limit=100`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       const cats = response.data.data || [];
@@ -121,6 +158,7 @@ function AcademyContentEdit() {
         console.log('Available categories (from fetch):', existingCategories.length ? existingCategories : categories);
 
         // Ensure we set the value after categories are available. Prefer the passed-in existingCategories.
+        setSavedSubCategory(String(data.subCategoryId?._id || data.subCategoryId || ''));
         setValue('category', categoryValue);
         
         setValue('description', data.description || '');
@@ -293,6 +331,7 @@ function AcademyContentEdit() {
       // Append text fields
       formData.append('title', data.title || '');
       formData.append('categoryId', data.category || '');
+      formData.append('subCategoryId', data.subCategory || '');
       formData.append('description', data.description || '');
 
       // Add new image if user selected one
@@ -467,6 +506,29 @@ function AcademyContentEdit() {
                   </select>
                   {errors.category && (
                     <p className="mt-1 text-sm text-red-600">{errors.category.message}</p>
+                  )}
+                </div>
+
+                {/* SubCategory */}
+                <div>
+                  <label htmlFor="subCategory" className="block text-sm font-medium text-gray-700 mb-2">
+                    SubCategory *
+                  </label>
+                  <select
+                    id="subCategory"
+                    {...register('subCategory')}
+                    className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 ${
+                      errors.subCategory ? 'border-red-500' : 'border-gray-300'
+                    }`}
+                    disabled={!selectedCategory || loadingSubCategories}
+                  >
+                    <option value="">Select SubCategory</option>
+                    {subCategories.map(subCat => (
+                      <option key={subCat._id} value={subCat._id}>{subCat.title}</option>
+                    ))}
+                  </select>
+                  {errors.subCategory && (
+                    <p className="mt-1 text-sm text-red-600">{errors.subCategory.message}</p>
                   )}
                 </div>
 

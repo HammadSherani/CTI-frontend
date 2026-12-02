@@ -139,6 +139,7 @@ const academySlice = createSlice({
 
     builder
       .addCase(fetchCourseDetails.pending, (state) => {
+        state.courseDetails = null;
         state.isLoading = true;
         state.isError = false;
         state.isSuccess = false;

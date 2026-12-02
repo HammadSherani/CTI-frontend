@@ -280,10 +280,10 @@ export default function AdminHomeReviewsPage() {
 
             // Content-Type manually set nahi karna, axios boundary khud lagata hai
             if (editMode) {
-                await axiosInstance.put(`/home-reviews/${currentReview._id}`, data);
+                await axiosInstance.put(`/home-reviews/${currentReview._id}`, data, { headers: { "Content-Type": "multipart/form-data" } });
                 toast.success('Review updated successfully!');
             } else {
-                await axiosInstance.post('/home-reviews', data);
+                await axiosInstance.post('/home-reviews', data, { headers: { "Content-Type": "multipart/form-data" } });
                 toast.success('Review added successfully!');
             }
             setSaving(false);

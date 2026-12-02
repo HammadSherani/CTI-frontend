@@ -61,11 +61,11 @@ const CourseCard = ({ course }) => {
                                 key={i}
                                 icon="solar:star-bold"
                                 width={12}
-                                className={i < Math.floor(course.rating ?? 4.5) ? 'text-amber-500' : 'text-gray-300'}
+                                className={i < Math.round(course.averageRating || 0) ? 'text-amber-500' : 'text-gray-300'}
                             />
                         ))}
                         <span className="text-[11px] font-medium text-gray-600 ml-0.5">
-                            {course.rating?.toFixed(1) ?? '4.5'}
+                            {course.reviewCount ? Number(course.averageRating || 0).toFixed(1) : 'No reviews'}
                         </span>
                     </div>
 
