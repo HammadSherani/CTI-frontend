@@ -11,6 +11,7 @@ import { toast } from 'react-toastify';
 import { formatCurrency } from '@/helper/currencyFormatter';
 import ProductHoverVideo, { extractProductVideo } from '@/components/common/ProductHoverVideo';
 import { useLocale } from 'next-intl';
+import { stopSellerShopping, isSellerAccount, SELLER_SHOP_MESSAGE } from '@/helper/sellerShopping';
 
 /* ═══════════════════════════════════════════════════════
    FLASH DEAL STATS TICKER (Bottom-to-Top Animation)
@@ -137,6 +138,7 @@ export default function RefurbishedProductCard({ product }) {
     product.isFeatured;
 
   const wishlistItems = useSelector((s) => s.refurbishedWishlist?.items) || [];
+  const auth = useSelector((s) => s.auth);
   const productIdVal = product._id || product.id || '';
   const isWishlisted = wishlistItems.some(item => {
     const itemProdId = item.productId?._id || item.productId?.id || item.productId;
@@ -154,6 +156,7 @@ export default function RefurbishedProductCard({ product }) {
   const handleWishlist = (e) => {
     e.stopPropagation();
     e.preventDefault();
+    if (stopSellerShopping(auth)) return;
     dispatch(toggleRefurbishedWishlistItem({
       product: product,
       variantId: defaultVariant?._id || defaultVariant || null,

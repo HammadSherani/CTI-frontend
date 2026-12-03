@@ -20,6 +20,7 @@ import PhoneInput from '@/components/common/PhoneInput';
 import { nationalDigits } from '@/helper/phone';
 import { formatCurrency } from '@/helper/currencyFormatter';
 import CheckoutCoupon from '@/components/coupons/CheckoutCoupon';
+import { stopSellerShopping, isSellerAccount, SELLER_SHOP_MESSAGE } from '@/helper/sellerShopping';
 
 // ── Yup Validation Schema ─────────────────────────────────────────────────────
 const checkoutSchema = yup.object().shape({
@@ -536,6 +537,12 @@ export default function CheckoutPage() {
         <Icon icon="mdi:chevron-right" />
         <span className="text-gray-700 font-medium">Checkout</span>
       </nav>
+      {isSellerAccount(auth) && (
+        <div className="mb-6 flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-2xl px-5 py-4">
+          <Icon icon="mdi:information-outline" className="text-amber-500 text-xl flex-shrink-0 mt-0.5" />
+          <p className="text-sm text-amber-800">{SELLER_SHOP_MESSAGE}</p>
+        </div>
+      )}
       {/* 
       {otherSellerItemsCount > 0 && (
         <div className="mb-6 flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-2xl px-5 py-4">

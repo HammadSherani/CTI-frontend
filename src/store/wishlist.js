@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "@/config/axiosInstance";
+import { stopSellerShopping, isSellerAccount, SELLER_SHOP_MESSAGE } from '@/helper/sellerShopping';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helper: resolve ID whether value is a populated object or a plain string
@@ -39,6 +40,7 @@ export const toggleWishlistItem = createAsyncThunk(
   "wishlist/toggle",
   async ({ product, variantId }, { getState }) => {
     const { auth } = getState();
+    if (isSellerAccount(auth)) throw new Error(SELLER_SHOP_MESSAGE);
     const vId = resolveId(variantId);
 
     if (auth.token) {

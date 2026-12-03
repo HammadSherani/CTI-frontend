@@ -12,6 +12,7 @@ import { toggleWishlistItem } from '@/store/wishlist';
 import { toggleCart } from '@/store/cart';
 import { toast } from 'react-toastify';
 import { Icon } from '@iconify/react';
+import { stopSellerShopping, isSellerAccount, SELLER_SHOP_MESSAGE } from '@/helper/sellerShopping';
 
 const PAGE_SIZE = 30;
 
@@ -218,6 +219,7 @@ export default function ProductListingPage() {
                     product={p}
                     isWishlisted={wishlistItems.some(w => (w.productId?._id || w.productId) === p._id)}
                     onWishlist={() => {
+                      if (stopSellerShopping(auth)) return;
                       if (auth?.user && (auth.user._id === p.sellerId || auth.user.id === p.sellerId)) {
                         toast.error('You cannot add your own product to wishlist');
                         return;

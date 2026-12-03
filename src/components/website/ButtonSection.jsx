@@ -55,7 +55,6 @@ function ButtonSection() {
   const standardWishlistItems = useSelector((state) => state.wishlist?.items?.length) || 0;
   const refurbishedWishlistItems = useSelector((state) => state.refurbishedWishlist?.items?.length) || 0;
   const wishlistItems = standardWishlistItems + refurbishedWishlistItems;
-  const [notificationCount] = useState(0); // Keep static for now
   const [showNotifications, setShowNotifications] = useState(false);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -98,8 +97,6 @@ function ButtonSection() {
   }, [user?.role, token]);
 
 
-  console.log("unreadCount", unreadCount);
-  console.log("notifications", notifications);
 
 
 
@@ -125,7 +122,6 @@ function ButtonSection() {
   // Handlers
   const handleCartClick = () => router.push("/cart");
   const handleWishlistClick = () => router.push("/wishlist");
-  const handleNotificationClick = () => router.push("/coming");
 
   const dropdownLinks = [
     { name: "My Profile", path: "/profile" },
@@ -235,7 +231,6 @@ function ButtonSection() {
   const renderRepairmanButtons = () => (
     <>
       <IconButton icon="mdi:heart-outline" label="Wishlist" count={wishlistItems} showCount onClick={handleWishlistClick} />
-      <IconButton icon="mdi:bell-outline" label="Notifications" count={notificationCount} showCount onClick={handleNotificationClick} />
       <IconButton icon="mdi:cart-outline" label="My Cart" count={cartItems} showCount onClick={handleCartClick} />
 
       <DashboardLink link="/repair-man/dashboard" />
@@ -244,8 +239,7 @@ function ButtonSection() {
 
   const renderSellerButtons = () => (
     <>
-      <IconButton icon="mdi:heart-outline" label="Wishlist" count={wishlistItems} showCount onClick={handleWishlistClick} />
-      <IconButton icon="mdi:cart-outline" label="My Cart" count={cartItems} showCount onClick={handleCartClick} />
+      {/* sellers do not shop, so no wishlist or cart here */}
 
       {/* Seller profile dropdown */}
       <div className="relative" ref={dropdownRef}>
@@ -304,7 +298,6 @@ function ButtonSection() {
 
   const renderAdminButtons = () => (
     <>
-      <IconButton icon="mdi:bell-outline" label="Notifications" count={notificationCount} showCount onClick={handleNotificationClick} />
       <DashboardLink link="/admin/dashboard" />
     </>
   );

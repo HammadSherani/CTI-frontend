@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "@/config/axiosInstance";
+import { stopSellerShopping, isSellerAccount, SELLER_SHOP_MESSAGE } from '@/helper/sellerShopping';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helper: resolve ID whether value is a populated object or a plain string
@@ -48,6 +49,7 @@ export const addToCart = createAsyncThunk(
   "cart/add",
   async ({ product, variantId, quantity = 1, stock }, { getState }) => {
     const { auth } = getState();
+    if (isSellerAccount(auth)) throw new Error(SELLER_SHOP_MESSAGE);
     // Marketplace and Refurbished carts (and, within Marketplace, different
     // sellers) are already kept structurally separate and checked out
     // separately (see cart page) — no need to block adding both to the cart

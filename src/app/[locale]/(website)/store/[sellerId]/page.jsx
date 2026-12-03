@@ -11,6 +11,7 @@ import ProductCard from '@/components/website/product/productCard';
 import { toggleWishlistItem } from '@/store/wishlist';
 import { useSocket } from '@/contexts/SocketProvider';
 import SellerSocialLinks from '@/components/website/SellerSocialLinks';
+import { stopSellerShopping, isSellerAccount, SELLER_SHOP_MESSAGE } from '@/helper/sellerShopping';
 
 /* ── Banner carousel ──────────────────────────────────────── */
 function BannerCarousel({ images }) {
@@ -215,6 +216,7 @@ export default function SellerStorePage() {
     wishlistItems.some(i => (i.productId?._id || i.productId) === product._id);
 
   const handleWishlist = (product) => {
+    if (stopSellerShopping(auth)) return;
     dispatch(toggleWishlistItem({ product }));
     if (isWishlisted(product)) toast.info('Removed from wishlist');
     else toast.success('Added to wishlist!');

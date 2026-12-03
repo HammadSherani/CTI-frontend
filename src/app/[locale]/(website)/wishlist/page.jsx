@@ -9,6 +9,7 @@ import { toggleCart } from '@/store/cart';
 import { fetchRefurbishedWishlist, toggleRefurbishedWishlistItem } from '@/store/refurbishedWishlist';
 import { addRefurbishedToCart } from '@/store/refurbishedCart';
 import { formatCurrency } from '@/helper/currencyFormatter';
+import { stopSellerShopping, isSellerAccount, SELLER_SHOP_MESSAGE } from '@/helper/sellerShopping';
 
 // ── Star Rating ──
 function StarRating({ rating = 5 }) {
@@ -163,6 +164,7 @@ export default function WishlistPage() {
   const loading = ecomLoading || refurbLoading;
   
   const { items: cartItems } = useSelector((state) => state.cart || { items: [] });
+  const auth = useSelector((state) => state.auth);
   const { items: refurbishedCartItems } = useSelector((state) => state.refurbishedCart || { items: [] });
 
   const cartAddedIds = [
@@ -203,6 +205,7 @@ export default function WishlistPage() {
   };
 
   const handleAddToCart = (item) => {
+    if (stopSellerShopping(auth)) return;
     const product = item.productId;
     if (!product) return;
     const pId = product._id || product;

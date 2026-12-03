@@ -28,6 +28,7 @@ import SellerSocialLinks from '@/components/website/SellerSocialLinks';
 import useReturnWindow from '@/hooks/useReturnWindow';
 import { productGallery, firstPhotoIndex } from '@/helper/productGallery';
 import ModalOverlay from '../ModalOverlay';
+import { stopSellerShopping, isSellerAccount, SELLER_SHOP_MESSAGE } from '@/helper/sellerShopping';
 
 export default function RefurbishedProductDetail({ params }) {
   const router = useRouter();
@@ -366,6 +367,7 @@ export default function RefurbishedProductDetail({ params }) {
   };
 
   const handleAddToCart = () => {
+    if (stopSellerShopping(auth)) return;
     if (!token) { toast.error('Please log in to add to cart'); router.push('/auth/login'); return; }
     if (userRole && userRole !== 'customer') {
       toast.error('Only customers can place orders');
@@ -387,6 +389,7 @@ export default function RefurbishedProductDetail({ params }) {
   };
 
   const handleToggleWishlist = () => {
+    if (stopSellerShopping(auth)) return;
     if (!token) { toast.error('Please log in to add to wishlist'); router.push('/auth/login'); return; }
     if (userRole && userRole !== 'customer') {
       toast.error('Only customers can manage wishlist');
@@ -403,6 +406,7 @@ export default function RefurbishedProductDetail({ params }) {
   };
 
   const handleBuyNow = () => {
+    if (stopSellerShopping(auth)) return;
     if (!token) { toast.error('Please log in to purchase'); router.push('/auth/login'); return; }
     if (userRole && userRole !== 'customer') {
       toast.error('Only customers can place orders');

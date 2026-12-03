@@ -24,6 +24,7 @@ import DeliveryPartners from '@/components/common/DeliveryPartners';
 import SellerSocialLinks from '@/components/website/SellerSocialLinks';
 import { productGallery, firstPhotoIndex } from '@/helper/productGallery';
 import ModalOverlay from '../ModalOverlay';
+import { stopSellerShopping, isSellerAccount, SELLER_SHOP_MESSAGE } from '@/helper/sellerShopping';
 
 export default function EcomProductDetail({ params }) {
   const router = useRouter();
@@ -324,6 +325,7 @@ export default function EcomProductDetail({ params }) {
   };
 
   const handleAddToCart = () => {
+    if (stopSellerShopping(auth)) return;
     if (auth?.user && (auth.user._id === productData.sellerId || auth.user.id === productData.sellerId)) {
       toast.error('You cannot add your own product to cart');
       return;
@@ -340,6 +342,7 @@ export default function EcomProductDetail({ params }) {
   };
 
   const handleToggleWishlist = () => {
+    if (stopSellerShopping(auth)) return;
     if (auth?.user && (auth.user._id === productData.sellerId || auth.user.id === productData.sellerId)) {
       toast.error('You cannot add your own product to wishlist');
       return;
@@ -351,6 +354,7 @@ export default function EcomProductDetail({ params }) {
   };
 
   const handleBuyNow = () => {
+    if (stopSellerShopping(auth)) return;
     if (!inStock) return;
     if (!token) { toast.error('Please log in to purchase'); router.push('/auth/login'); return; }
     if (auth?.user && (auth.user._id === productData.sellerId || auth.user.id === productData.sellerId)) {

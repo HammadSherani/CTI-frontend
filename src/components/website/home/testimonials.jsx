@@ -24,108 +24,18 @@ const cardVariants = {
   },
 };
 
-const staticTestimonials = [
-  {
-    id: 1,
-    customerName: "John Smith",
-    reviewText: "Amazing service! Got my loan approved within 24 hours. The process was smooth and hassle-free. Highly recommended!",
-    createdAt: "2024-03-15",
-    isPublic: true,
-    moderationStatus: "approved",
-    customerAvatar: null
-  },
-  {
-    id: 2,
-    customerName: "Emily Johnson",
-    reviewText: "Best financial decision I ever made. The team was very supportive and guided me through every step. Thank you!",
-    createdAt: "2024-03-10",
-    isPublic: true,
-    moderationStatus: "approved",
-    customerAvatar: null
-  },
-  {
-    id: 3,
-    customerName: "Michael Brown",
-    reviewText: "Excellent customer support and quick disbursal. The interest rates are competitive and transparent. 5 stars!",
-    createdAt: "2024-03-05",
-    isPublic: true,
-    moderationStatus: "approved",
-    customerAvatar: null
-  },
-  {
-    id: 4,
-    customerName: "Sophia Williams",
-    reviewText: "Very professional and trustworthy platform. They made the entire loan process simple and understandable.",
-    createdAt: "2024-02-28",
-    isPublic: true,
-    moderationStatus: "approved",
-    customerAvatar: null
-  },
-  {
-    id: 5,
-    customerName: "Daniel Wilson",
-    reviewText: "Quick approval and minimal documentation. The team was very helpful throughout. Great experience!",
-    createdAt: "2024-02-20",
-    isPublic: true,
-    moderationStatus: "approved",
-    customerAvatar: null
-  },
-  {
-    id: 6,
-    customerName: "Olivia Martinez",
-    reviewText: "Reliable and trustworthy service. Got my loan in no time. Will definitely recommend to friends and family.",
-    createdAt: "2024-02-15",
-    isPublic: true,
-    moderationStatus: "approved",
-    customerAvatar: null
-  },
-  {
-    id: 7,
-    customerName: "James Anderson",
-    reviewText: "Outstanding service! The team went above and beyond to help me get the best loan terms possible.",
-    createdAt: "2024-02-10",
-    isPublic: true,
-    moderationStatus: "approved",
-    customerAvatar: null
-  },
-  {
-    id: 8,
-    customerName: "Isabella Thomas",
-    reviewText: "Very satisfied with the service. Transparent process and no hidden charges. Highly recommended!",
-    createdAt: "2024-02-05",
-    isPublic: true,
-    moderationStatus: "approved",
-    customerAvatar: null
-  }
-];
-
 function Testimonials() {
   const { reviews } = useSelector((state) => state.home || {});
 
-  // Use static data if reviews is empty or undefined, otherwise use dynamic data
+  // the reviews the admin added in Home Reviews (sent by the /home API)
   const items = React.useMemo(() => {
-    // For testing: Uncomment the line below to always use static data
-    return staticTestimonials;
-
-    // For production: Use dynamic data from Redux if available, otherwise fallback to static
-    if (!reviews || (Array.isArray(reviews) && reviews.length === 0)) {
-      console.log('Using static test data');
-      return staticTestimonials;
-    }
-
-    // HomeReview data has 'type', 'username', 'reviewText', 'rating', 'profilePhoto', 'image'
-    const list = Array.isArray(reviews) ? reviews : [reviews];
-    
-    // We want to show all HomeReviews fetched
-    if (list.length === 0) {
-      console.log('No reviews found, using static test data');
-      return staticTestimonials;
-    }
-
-    return list;
+    if (!reviews) return [];
+    return Array.isArray(reviews) ? reviews : [reviews];
   }, [reviews]);
 
-  console.log(items, 'visible reviews');
+  // a review photo opens large when clicked
+  const [openImage, setOpenImage] = React.useState(null);
+
   const BRANDS = [
     { src: "/assets/home/brands/1.png", name: "Sony" },
     { src: "/assets/home/brands/2.png", name: "Nokia" },
@@ -214,6 +124,7 @@ function Testimonials() {
           </motion.div>
         </div>
 
+        {items.length > 0 && (
         <Swiper
           modules={[Navigation, Pagination, Autoplay]}
           spaceBetween={24}
@@ -223,7 +134,7 @@ function Testimonials() {
             1024: { slidesPerView: 3, spaceBetween: 24 },
             1280: { slidesPerView: 4, spaceBetween: 24 },
           }}
-          loop={true}
+          loop={items.length > 4}
           autoplay={{
             delay: 4500,
             disableOnInteraction: false,
@@ -237,16 +148,16 @@ function Testimonials() {
           navigation={true}
         >
           {items.map((item, index) => (
-            <SwiperSlide key={item.id || index}>
+            <SwiperSlide key={item._id || item.id || index} className="!h-auto">
               <motion.div
                 variants={cardVariants}
                 initial="hidden"
                 whileInView="visible"
                 viewport={{ once: true, margin: "-50px" }}
                 transition={{ delay: index * 0.1 }}
-                className="bg-teal-50/20  backdrop-blur-sm rounded-2xl p-6 border border-teal-200/30 cursor-pointer  hover:scale-105 transition-transform duration-300  h-[300px] mb-8 flex flex-col"
+                className="bg-teal-50/20  backdrop-blur-sm rounded-2xl p-6 border border-teal-200/30 cursor-pointer  hover:scale-105 transition-transform duration-300 h-full min-h-[300px] mb-8 flex flex-col"
               >
-                <div className="flex flex-row items-center gap-3 mt-auto">
+                <div className="flex flex-row items-center gap-3">
                   {(() => {
                     const name = item.username || item.customerName || 'Customer';
                     const imageSrc = item.profilePhoto || item.customerAvatar || item.avatar;
@@ -293,6 +204,24 @@ function Testimonials() {
                 <p className={`text-white opacity-90 ${item.rating ? 'mt-2' : 'mt-3'} flex-grow text-sm line-clamp-5 leading-relaxed font-medium text-left p-2`}>
                   {item.reviewText || item.text || ''}
                 </p>
+
+                {/* Photo added with the review */}
+                {item.image && (
+                  <button
+                    type="button"
+                    onClick={() => setOpenImage(item.image)}
+                    className="mt-2 mx-2 block overflow-hidden rounded-xl border border-white/30"
+                    aria-label="Open review photo"
+                  >
+                    <Image
+                      src={item.image}
+                      alt={`Photo from ${item.username || 'customer'}`}
+                      width={400}
+                      height={160}
+                      className="w-full h-36 object-cover"
+                    />
+                  </button>
+                )}
                 {/* Quote Icon */}
                 <div className="flex flex-row justify-between items-center mt-4">
                   <svg className="w-8 h-8 text-primary-900" fill="currentColor" viewBox="0 0 20 20">
@@ -306,8 +235,35 @@ function Testimonials() {
             </SwiperSlide>
           ))}
         </Swiper>
+        )}
       </div>
       </div>
+
+      {openImage && (
+        <div
+          className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4"
+          onClick={() => setOpenImage(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <button
+            type="button"
+            onClick={() => setOpenImage(null)}
+            className="absolute top-4 right-4 text-white bg-black/50 rounded-full p-2"
+            aria-label="Close"
+          >
+            <Icon icon="mdi:close" className="text-2xl" />
+          </button>
+          <Image
+            src={openImage}
+            alt="Review photo"
+            width={1200}
+            height={900}
+            className="max-h-[85vh] w-auto h-auto object-contain rounded-lg"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
 
       <section
         aria-label="Supported brands"
