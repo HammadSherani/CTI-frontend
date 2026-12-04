@@ -1,7 +1,6 @@
 "use client"
 
 import FieldCorrections from '@/components/admin/FieldCorrection';
-import Chat from '@/components/chat/GlobalChat'
 import Header from '@/components/partials/seller/Header';
 import SmallLoader from '@/components/SmallLoader';
 import axiosInstance from '@/config/axiosInstance';
@@ -225,7 +224,6 @@ function SellerLayout({ children }) {
       <Header />
       {isDeactivated && <DeactivatedBanner />}
       {isDeactivated && isBlockedForDeactivatedSeller(pathname) ? <DeactivatedPage /> : children}
-      <Chat />
     </div>
   );
 }

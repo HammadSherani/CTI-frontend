@@ -15,8 +15,6 @@ import SectionTag from './sectoinTag';
 import { useRouter } from "@/i18n/navigation";
 
 import { toast } from 'react-toastify';
-import { useChat } from '@/hooks/useChat';
-import { addChat } from '@/store/chat';
 import axiosInstance from '@/config/axiosInstance';
 import handleError from '@/helper/handleError';
 
@@ -61,55 +59,7 @@ export default function TopSellers() {
 
   const router = useRouter();
 
-  const { user, token } = useSelector(state => state.auth || {});
-  const dispatch = useDispatch();
-  const { selectChat, openChat } = useChat();
-
-  const handleChat = async (pro) => {
-    if (!pro._id) return;
-
-    if (!user) {
-      toast.error("Please login to start a chat with the professional.");
-      router.push('/auth/login');
-      return;
-    }
-
-    if (user.role !== 'customer') {
-      toast.error("Only customers can start a chat with professionals.");
-      return;
-    }
-    try {
-      const { data } = await axiosInstance.post(
-        `/chat/start`,
-        { repairmanId: pro._id },
-        { headers: { Authorization: "Bearer " + token } }
-      );
-
-      const fullName = pro.businessName || pro.name || "Premium Store";
-      const imageSrc = pro.profilePictureOrLogo || pro.profileImage || `https://placehold.co/400x300/0d9488/ffffff?text=${encodeURIComponent(fullName.charAt(0).toUpperCase())}`;
-
-      const newChat = {
-        id: data?.chat._id,
-        chatId: data?.chat._id,
-        name: data?.chat?.user?.name || fullName,
-        avatar: data?.chat?.user?.avatar || imageSrc,
-        userId: data?.chat?.user?._id || pro._id,
-        lastMessage: '',
-        timestamp: new Date().toISOString(),
-        online: false
-      };
-
-      dispatch(addChat(newChat));
-      openChat();
-      selectChat({
-        id: data?.chat._id,
-        name: data?.chat?.user?.name || fullName,
-        avatar: data?.chat?.user?.avatar || imageSrc,
-      });
-    } catch (error) {
-      handleError(error);
-    }
-  }
+  // sellers are reached through their store page (questions / enquiries); chat is only for repairmen
 
   // Loading skeleton
   if (loading) {
@@ -260,16 +210,6 @@ export default function TopSellers() {
                           >
                             Visit Store
                           </button>
-                          {/* Chat only for logged-in customers */}
-                          {user?.role === 'customer' && (
-                            <button
-                              onClick={() => handleChat(pro)}
-                              className="w-10 h-10 bg-gray-50 hover:bg-gray-100 text-gray-600 rounded-xl flex items-center justify-center transition-colors border border-gray-200"
-                              aria-label="Chat with seller"
-                            >
-                              <Icon icon="mdi:chat-outline" width={18} />
-                            </button>
-                          )}
                         </div>
                       </div>
                     </div>
