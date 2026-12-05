@@ -74,6 +74,12 @@ export default function SellerAdsPage() {
         loadData(pagination.page);
       }
     } catch (err) {
+      if (err?.response?.status === 402) {
+        const needed = err.response.data?.data?.needed;
+        toast.info(err.response.data?.message || 'Top up your ads wallet first.', { autoClose: 8000 });
+        window.location.assign(`${window.location.pathname.split('/seller/ads')[0] + '/seller/ads/payment'}${needed ? `?amount=${Math.ceil(needed)}` : ''}`);
+        return;
+      }
       toast.error(err?.response?.data?.message || `Failed to ${action} campaign`);
     }
   };
@@ -89,6 +95,13 @@ export default function SellerAdsPage() {
             <p className="text-sm text-slate-500 mt-1">Promote your products and store to increase visibility</p>
           </div>
           <div className="flex items-center gap-3">
+            <Link
+              href="/seller/ads/payment"
+              className="flex items-center gap-2 border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold px-5 py-2.5 rounded-xl text-sm transition-colors"
+            >
+              <Icon icon="mdi:wallet-outline" className="w-5 h-5" />
+              Ads Wallet
+            </Link>
             <Link
               href="/seller/ads/create"
               className="flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition-colors shadow-sm"
