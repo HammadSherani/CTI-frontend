@@ -147,6 +147,9 @@ export default function ServiceDetailsPage() {
                 {service.pricing?.partsPrice > 0 && (
                   <div className="flex justify-between"><span className="text-gray-600">Parts</span><span>{money(service.pricing.partsPrice)}</span></div>
                 )}
+                {service.parts?.length > 0 && (
+                  <p className="text-xs text-gray-500">Includes: {service.parts.map((p) => p.name).join(', ')}</p>
+                )}
                 {service.pricing?.serviceCharges > 0 && (
                   <div className="flex justify-between"><span className="text-gray-600">Service charges</span><span>{money(service.pricing.serviceCharges)}</span></div>
                 )}

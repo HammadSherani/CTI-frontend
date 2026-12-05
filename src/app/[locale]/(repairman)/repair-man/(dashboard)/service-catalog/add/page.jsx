@@ -10,6 +10,7 @@ import axiosInstance from '@/config/axiosInstance';
 import { useSelector } from 'react-redux';
 import { useRouter } from '@/i18n/navigation';
 import { toast } from 'react-toastify';
+import CatalogPartsPicker, { partsTotal } from '@/components/repairman/CatalogPartsPicker';
 
 // Updated Validation Schema to match backend
 const serviceSchema = yup.object().shape({
@@ -100,6 +101,11 @@ function AddService() {
   const watchBrandId = watch('deviceInfo.brandId');
   const watchBasePrice = watch('pricing.basePrice');
   const watchPartsPrice = watch('pricing.partsPrice');
+  // parts from the parts catalog; their price fills pricing.partsPrice
+  const [selectedParts, setSelectedParts] = useState([]);
+  useEffect(() => {
+    setValue('pricing.partsPrice', partsTotal(selectedParts));
+  }, [selectedParts, setValue]);
   // const watchServiceCharges = watch('pricing.serviceCharges');
 
   // Fetch brands on mount
@@ -163,7 +169,7 @@ function AddService() {
   const onSubmit = async (data) => {
     try {
       setLoading(true);
-      const response = await axiosInstance.post('/repairman/services', data, {
+      const response = await axiosInstance.post('/repairman/services', { ...data, requiredParts: selectedParts.map((p) => p._id || p.id) }, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -478,33 +484,8 @@ function AddService() {
                   )}
                 </div>
 
-                {/* Parts Price */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Parts Price (TRY)
-                  </label>
-                  <Controller
-                    name="pricing.partsPrice"
-                    control={control}
-                    render={({ field }) => (
-                      <input
-                        {...field}
-                        type="number"
-                        step="0.01"
-                        placeholder="0.00"
-                        className={`w-full px-4 py-3 rounded-lg border ${
-                          errors.pricing?.partsPrice ? 'border-red-500' : 'border-gray-300'
-                        } focus:outline-none focus:ring-2 focus:ring-primary-500`}
-                      />
-                    )}
-                  />
-                  {errors.pricing?.partsPrice && (
-                    <p className="mt-1 text-sm text-red-600 flex items-center">
-                      <Icon icon="heroicons:exclamation-circle" className="w-4 h-4 mr-1" />
-                      {errors.pricing.partsPrice.message}
-                    </p>
-                  )}
-                </div>
+                {/* Parts: from the admin's parts catalog (price comes from the catalog) */}
+                <CatalogPartsPicker parts={selectedParts} onChange={setSelectedParts} />
 
                 {/* Service Charges */}
                 {/* <div>

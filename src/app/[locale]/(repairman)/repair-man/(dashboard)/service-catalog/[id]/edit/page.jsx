@@ -11,6 +11,7 @@ import { useSelector } from 'react-redux';
 import { useRouter } from '@/i18n/navigation';
 import {  useParams } from 'next/navigation';
 import { toast } from 'react-toastify';
+import CatalogPartsPicker, { partsTotal } from '@/components/repairman/CatalogPartsPicker';
 
 // Validation Schema
 const serviceSchema = yup.object().shape({
@@ -103,6 +104,13 @@ function EditServicePage() {
   const watchBrandId = watch('deviceInfo.brandId');
   const watchBasePrice = watch('pricing.basePrice');
   const watchPartsPrice = watch('pricing.partsPrice');
+  // parts from the parts catalog; their price fills pricing.partsPrice
+  const [selectedParts, setSelectedParts] = useState([]);
+  const [legacyPartsPrice, setLegacyPartsPrice] = useState(0);
+  const [partsLoaded, setPartsLoaded] = useState(false);
+  useEffect(() => {
+    if (partsLoaded) setValue('pricing.partsPrice', partsTotal(selectedParts));
+  }, [selectedParts, partsLoaded, setValue]);
   // const watchServiceCharges = watch('pricing.serviceCharges');
 
   // Fetch service data
@@ -166,6 +174,12 @@ function EditServicePage() {
           },
         });
 
+        // Parts chosen earlier (populated); an old typed parts price without parts is shown as a note
+        const parts = (service.requiredParts || []).filter((p) => p && typeof p === 'object');
+        setSelectedParts(parts);
+        setLegacyPartsPrice(parts.length ? 0 : Number(service.pricing?.partsPrice) || 0);
+        setPartsLoaded(true);
+
         // Fetch models for the selected brand
         if (service.deviceInfo?.brandId?._id || service.deviceInfo?.brandId) {
           const brandId = service.deviceInfo.brandId._id || service.deviceInfo.brandId;
@@ -216,7 +230,7 @@ function EditServicePage() {
   const onSubmit = async (formData) => {
     try {
       setLoading(true);
-      const response = await axiosInstance.put(`/repairman/services/${serviceId}`, formData, {
+      const response = await axiosInstance.put(`/repairman/services/${serviceId}`, { ...formData, requiredParts: selectedParts.map((p) => p._id || p.id) }, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -584,33 +598,8 @@ function EditServicePage() {
                   )}
                 </div>
 
-                {/* Parts Price */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Parts Price (TRY)
-                  </label>
-                  <Controller
-                    name="pricing.partsPrice"
-                    control={control}
-                    render={({ field }) => (
-                      <input
-                        {...field}
-                        type="number"
-                        step="0.01"
-                        placeholder="0.00"
-                        className={`w-full px-4 py-3 rounded-lg border ${
-                          errors.pricing?.partsPrice ? 'border-red-500' : 'border-gray-300'
-                        } focus:outline-none focus:ring-2 focus:ring-primary-500`}
-                      />
-                    )}
-                  />
-                  {errors.pricing?.partsPrice && (
-                    <p className="mt-1 text-sm text-red-600 flex items-center">
-                      <Icon icon="heroicons:exclamation-circle" className="w-4 h-4 mr-1" />
-                      {errors.pricing.partsPrice.message}
-                    </p>
-                  )}
-                </div>
+                {/* Parts: from the admin's parts catalog (price comes from the catalog) */}
+                <CatalogPartsPicker parts={selectedParts} onChange={setSelectedParts} legacyPartsPrice={legacyPartsPrice} />
 
                 {/* Service Charges */}
                 {/* <div>
@@ -661,7 +650,7 @@ function EditServicePage() {
               </div>
 
               <div className="mt-3 text-sm text-gray-600">
-                <p>Total = Base Price + Parts Price </p>
+                <p>Total = Base Price + Parts Price (parts from the parts catalog)</p>
               </div>
             </div>
 
