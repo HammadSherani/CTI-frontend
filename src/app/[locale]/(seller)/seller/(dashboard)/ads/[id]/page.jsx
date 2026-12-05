@@ -63,6 +63,12 @@ export default function SellerCampaignDetailsPage() {
         setCampaign(data.data);
       }
     } catch (err) {
+      if (err?.response?.status === 402) {
+        const needed = err.response.data?.data?.needed;
+        toast.info(err.response.data?.message || 'Top up your ads wallet first.', { autoClose: 8000 });
+        window.location.assign(`${window.location.pathname.split('/seller/ads')[0] + '/seller/ads/payment'}${needed ? `?amount=${Math.ceil(needed)}` : ''}`);
+        return;
+      }
       toast.error(err?.response?.data?.message || `Failed to ${action} campaign`);
     } finally {
       setActionLoading('');

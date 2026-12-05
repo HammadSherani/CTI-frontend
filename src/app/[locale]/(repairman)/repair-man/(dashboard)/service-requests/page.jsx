@@ -5,6 +5,7 @@ import { Icon } from '@iconify/react';
 import { useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
 import axiosInstance from '@/config/axiosInstance';
+import { useSocket } from '@/contexts/SocketProvider';
 import handleError from '@/helper/handleError';
 import { Link } from '@/i18n/navigation';
 import { TIME_WINDOWS, STATUS, money, fmtDay, fmtDateTime, timeLeft, isoDay } from '@/components/website/serviceRequests/requestUi';
@@ -35,9 +36,12 @@ export default function ServiceRequestsPage() {
   const [form, setForm] = useState({});
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
+  const { socket } = useSocket();
+
+  // silent: refresh in the background (live updates) without the loading state
+  const load = useCallback(async (silent = false) => {
     if (!token) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       const { data } = await axiosInstance.get('/service-requests/incoming', {
         params: { status: tab, page, limit: 10 },
@@ -47,14 +51,36 @@ export default function ServiceRequestsPage() {
       setStats(data.stats || {});
       setPages(data.pagination?.pages || 1);
     } catch (error) {
-      handleError(error);
+      if (!silent) handleError(error);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [token, tab, page]);
 
   useEffect(() => {
     load();
+  }, [load]);
+
+  // Live: a new / cancelled / paid / expired request arrives as a notification over the socket
+  useEffect(() => {
+    if (!socket) return undefined;
+    const onNotification = (n) => {
+      const type = String(n?.type || '');
+      if (type.startsWith('service_request') || type === 'quotation_paid' || type === 'booking_confirmed') {
+        load(true);
+        if (type === 'service_request_new') toast.info(n?.title || 'New booking request', { toastId: `sr-${n?.data?.requestId || Date.now()}` });
+      }
+    };
+    socket.on('push_notification', onNotification);
+    return () => socket.off('push_notification', onNotification);
+  }, [socket, load]);
+
+  // Back on the tab, and once a minute (answer / payment deadlines pass): refresh quietly
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === 'visible') load(true); };
+    document.addEventListener('visibilitychange', onVisible);
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') load(true); }, 60000);
+    return () => { document.removeEventListener('visibilitychange', onVisible); clearInterval(timer); };
   }, [load]);
 
   const openAccept = (r) => {

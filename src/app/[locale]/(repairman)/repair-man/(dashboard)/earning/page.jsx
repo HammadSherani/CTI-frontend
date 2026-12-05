@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { Icon } from '@iconify/react'
 import { useRouter, Link } from '@/i18n/navigation'
+import { useSearchParams } from 'next/navigation'
 import { motion } from 'framer-motion'
 import TopUpModal from '@/components/partials/repairman/TopUpModal'
 import WalletHistory from '@/components/partials/repairman/WalletHistory'
@@ -51,6 +52,12 @@ function RepairmanEarning() {
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('overview')
   const [showTopUpModal, setShowTopUpModal] = useState(false)
+  // ?topup=<amount>: came here to add money (e.g. for an ad campaign): open the top-up
+  const searchParams = useSearchParams()
+  const wantsTopUp = searchParams.get('topup')
+  useEffect(() => {
+    if (wantsTopUp) setShowTopUpModal(true)
+  }, [wantsTopUp])
 
   //  Modal state
   const [showWithdrawModal, setShowWithdrawModal] = useState(false)
@@ -1399,7 +1406,7 @@ function RepairmanEarning() {
       )}
 
 
-      <TopUpModal isOpen={showTopUpModal} onClose={() => setShowTopUpModal(false)} onProceed={handleTopUpSubmit} />
+      <TopUpModal isOpen={showTopUpModal} onClose={() => setShowTopUpModal(false)} onProceed={handleTopUpSubmit} initialAmount={Number(wantsTopUp) > 1 ? Number(wantsTopUp) : ''} />
     </div>
   )
 }

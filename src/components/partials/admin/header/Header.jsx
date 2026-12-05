@@ -84,7 +84,7 @@ const primaryNavLinks = [
           { name: "Service Requests", icon: "mdi:calendar-clock-outline", path: "/admin/service-requests" },
           { name: "Disputes", icon: "mdi:gavel", path: "/admin/disputes" },
           { name: "Repairman Debts", icon: "mdi:cash-minus", path: "/admin/earnings/owed" },
-          { name: "Advertisement", icon: "mdi:advertisements", path: "/admin/advertisement" },
+          { name: "Repairman Ads", icon: "mdi:advertisements", path: "/admin/advertisement" },
         ],
       },
     ],

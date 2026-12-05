@@ -19,6 +19,7 @@ import OurServices from '@/components/website/home/ourServices';
 import SellGadgets from '@/components/website/home/SellGadgets';
 import TopSellingBrandsSection from '@/components/website/home/topSellingBrands';
 import TopRepairman from '@/components/website/home/TopRepairman';
+import SponsoredRepairmen from '@/components/website/SponsoredRepairmen';
 import TopSellers from '@/components/website/home/TopSellers';
 import BecomePartner from '@/components/website/home/becomePartner';
 import Testimonials from '@/components/website/home/testimonials';
@@ -91,6 +92,7 @@ function Home() {
       <GoodProducts title="Products" titleHighlight="Sponsored" />
       <Stores />
       <HowItWorks />
+      <SponsoredRepairmen placement="home" title="Featured repairmen" className="max-w-7xl mx-auto px-4 py-8" />
       <TopRepairman />
       <TopSellers />
       <Testimonials />

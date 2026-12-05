@@ -42,6 +42,8 @@ function Header() {
 
     { name: "Requests", path: "/repair-man/service-requests", icon: "solar:calendar-mark-bold-duotone" },
 
+    { name: "Quotations", path: "/repair-man/quotations", icon: "solar:document-text-bold-duotone" },
+
     { name: "My Jobs", path: "/repair-man/my-jobs", icon: "solar:case-bold-duotone" },
 
     { name: "Reviews", path: "/repair-man/reviews", icon: "solar:star-bold-duotone" },

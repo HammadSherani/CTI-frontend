@@ -285,6 +285,13 @@ function ViewService() {
                     <p className="text-2xl font-bold text-purple-900">
                       {formatCurrency(service.pricing?.partsPrice, service.pricing?.currency)}
                     </p>
+                    {service.requiredParts?.length > 0 ? (
+                      <ul className="mt-2 space-y-0.5 text-xs text-purple-800">
+                        {service.requiredParts.map((p) => <li key={p._id || p}>• {p.name || 'Part'}</li>)}
+                      </ul>
+                    ) : service.pricing?.partsPrice > 0 ? (
+                      <p className="mt-2 text-xs text-amber-700">Typed price from before; edit the service to choose parts from the parts catalog.</p>
+                    ) : null}
                   </div>
 
                   <div className="bg-orange-50 rounded-lg p-4 border border-orange-200">

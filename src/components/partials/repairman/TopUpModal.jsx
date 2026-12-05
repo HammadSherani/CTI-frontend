@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Icon } from '@iconify/react';
 
-const TopUpModal = ({ isOpen, onClose, onProceed }) => {
-  const [amount, setAmount] = useState('');
+const TopUpModal = ({ isOpen, onClose, onProceed, initialAmount = '' }) => {
+  const [amount, setAmount] = useState(initialAmount ? String(initialAmount) : '');
+  useEffect(() => {
+    if (isOpen && initialAmount) setAmount(String(initialAmount));
+  }, [isOpen, initialAmount]);
   const [loading, setLoading] = useState(false);
   const [showIyzico, setShowIyzico] = useState(false); // Form state
   const iyzicoContainerRef = useRef(null);

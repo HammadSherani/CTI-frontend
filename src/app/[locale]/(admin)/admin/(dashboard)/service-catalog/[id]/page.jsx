@@ -223,6 +223,14 @@ function ServiceCatalogDetail() {
                                 <span className='text-gray-600'>Parts Price:</span>
                                 <span className='font-semibold'>{data.pricing.partsPrice} {data.pricing.currency}</span>
                             </div>
+                            {data.requiredParts?.length > 0 && (
+                                <div className='text-xs text-gray-600 bg-white rounded-lg border border-gray-200 px-3 py-2'>
+                                    <p className='font-semibold text-gray-700 mb-1'>Parts the admin supplies (a parts order is made for each booking):</p>
+                                    {data.requiredParts.map((p) => (
+                                        <p key={p._id || p}>• {p.name || 'Part'}{p.sku ? ` (${p.sku})` : ''}{p.isActive === false || p.stock === 0 ? ' — not available now' : ''}</p>
+                                    ))}
+                                </div>
+                            )}
                             <div className='flex justify-between text-sm'>
                                 <span className='text-gray-600'>Service Charges:</span>
                                 <span className='font-semibold'>{data.pricing.serviceCharges} {data.pricing.currency}</span>

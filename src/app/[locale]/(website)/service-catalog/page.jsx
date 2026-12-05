@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Icon } from '@iconify/react';
+import SponsoredRepairmen from '@/components/website/SponsoredRepairmen';
 import axiosInstance from '@/config/axiosInstance';
 import handleError from '@/helper/handleError';
 import { Link } from '@/i18n/navigation';
@@ -124,6 +125,9 @@ export default function ServiceCatalogPage() {
             </button>
           )}
         </div>
+
+        {/* Sponsored services (repairman ads) */}
+        <SponsoredRepairmen placement="services" title="Sponsored services" className="mb-6" />
 
         {/* Results */}
         {!loading && <p className="text-sm text-gray-600 mb-3">{pagination.total} service{pagination.total === 1 ? '' : 's'}</p>}

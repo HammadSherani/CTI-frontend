@@ -30,10 +30,8 @@ export default function EditAdCampaignPage() {
   const [selectedProductIds, setSelectedProductIds] = useState([]);
   const [bannerFile,         setBannerFile]         = useState(null);
   const [bannerPreview,      setBannerPreview]      = useState('');
-  const [paymentMethodId,    setPaymentMethodId]    = useState('');
 
   const [products,       setProducts]       = useState([]);
-  const [paymentMethods, setPaymentMethods] = useState([]);
   const [settings,       setSettings]       = useState({ minDailyBudget: 1, minTotalBudget: 5 });
 
   const [productSearch, setProductSearch] = useState('');
@@ -44,11 +42,10 @@ export default function EditAdCampaignPage() {
 
   const fetchAll = useCallback(async () => {
     try {
-      const [campRes, prodRes, settRes, payRes] = await Promise.all([
+      const [campRes, prodRes, settRes] = await Promise.all([
         axiosInstance.get(`/seller/ads/campaigns/${id}`,       { headers }),
         axiosInstance.get('/seller/product?limit=200',         { headers }),
         axiosInstance.get('/seller/ads/settings',              { headers }),
-        axiosInstance.get('/seller/ads/payment/methods',       { headers }),
       ]);
 
       if (campRes.data.success) {
@@ -66,20 +63,9 @@ export default function EditAdCampaignPage() {
         setStoreTagline(c.storeTagline || '');
         setSelectedProductIds((c.productIds || []).map(p => p._id || p));
         setBannerPreview(c.bannerUrl || '');
-        setPaymentMethodId(c.paymentMethod ? '__embedded__' : '');
       }
       if (prodRes.data.success)  setProducts(prodRes.data.data || []);
       if (settRes.data.success)  setSettings(settRes.data.data);
-      if (payRes.data.success) {
-        const methods = payRes.data.data || [];
-        setPaymentMethods(methods);
-        if (!campRes.data.data?.paymentMethod) {
-          const def = methods.find(m => m.isDefault) || methods[0];
-          if (def) setPaymentMethodId(def._id);
-        } else {
-          setPaymentMethodId('__embedded__');
-        }
-      }
     } catch (err) {
       toast.error(errorText(err, 'Failed to load campaign'));
     } finally {
@@ -143,9 +129,6 @@ export default function EditAdCampaignPage() {
         selectedProductIds.forEach(pid => fd.append('productIds[]', pid));
       } else if (bannerFile) {
         fd.append('banner', bannerFile);
-      }
-      if (paymentMethodId && paymentMethodId !== '__embedded__') {
-        fd.append('paymentMethodId', paymentMethodId);
       }
 
       const { data } = await axiosInstance.put(`/seller/ads/campaigns/${id}`, fd, { headers: { ...headers, "Content-Type": undefined } });
@@ -378,36 +361,6 @@ export default function EditAdCampaignPage() {
               </div>
             )}
           </section>
-
-          {/* Payment method (show existing embedded card info) */}
-          {campaign.paymentMethod && (
-            <section className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100">
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2 mb-4">
-                <Icon icon="mdi:credit-card-outline" className="text-primary-600 w-5 h-5" />
-                Payment Method
-              </h2>
-              <div className="flex items-center gap-3 p-3.5 rounded-2xl border-2 border-primary-600 bg-primary-50">
-                <Icon icon="mdi:credit-card" className="w-6 h-6 text-primary-600" />
-                <div>
-                  <p className="text-sm font-bold text-slate-900 capitalize">{campaign.paymentMethod.brand} •••• {campaign.paymentMethod.last4}</p>
-                  <p className="text-xs text-slate-400">{campaign.paymentMethod.holderName} · Exp {String(campaign.paymentMethod.expMonth).padStart(2,'0')}/{campaign.paymentMethod.expYear}</p>
-                </div>
-                <Icon icon="mdi:check-circle" className="text-primary-600 w-4 h-4 ml-auto" />
-              </div>
-              {paymentMethods.length > 0 && (
-                <div className="mt-3 space-y-2">
-                  <p className="text-xs text-slate-400">Or switch to a different card:</p>
-                  {paymentMethods.map(pm => (
-                    <label key={pm._id} className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer ${paymentMethodId === pm._id ? 'border-primary-500 bg-primary-50' : 'border-slate-200 hover:border-primary-300'}`}>
-                      <input type="radio" name="pm" value={pm._id} checked={paymentMethodId === pm._id} onChange={() => setPaymentMethodId(pm._id)} className="sr-only" />
-                      <Icon icon="mdi:credit-card" className="w-4 h-4 text-slate-400" />
-                      <span className="text-sm font-semibold text-slate-900 capitalize">{pm.brand} •••• {pm.last4}</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
 
           {/* Actions */}
           <div className="flex gap-3 pt-2">

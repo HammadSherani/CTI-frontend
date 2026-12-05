@@ -9,6 +9,8 @@ import JobDistributionChart from '@/components/JobDistributionChart';
 import { useSelector } from 'react-redux';
 import axiosInstance from '@/config/axiosInstance';
 import { Icon } from '@iconify/react';
+import { Link } from '@/i18n/navigation';
+import { formatCurrency } from '@/helper/currencyFormatter';
 
 // Loading Skeleton Components
 const ChartSkeleton = ({ height = "h-96" }) => (
@@ -81,7 +83,16 @@ export default function Page() {
     { label: 'Total Jobs', value: summaryData?.totalJobs || 0, icon: 'mdi:clipboard-text-outline' },
     { label: 'Delivered Jobs', value: summaryData?.completedJobs || 0, icon: 'mdi:truck-delivery-outline' },
     { label: 'Active Jobs', value: summaryData?.activeJobs || 0, icon: 'mdi:progress-clock' },
-    { label: 'Total Amount', value: `$${(summaryData?.totalEarnings || 0).toLocaleString()}`, icon: 'mdi:cash-multiple' },
+    // after commission, without admin-supplied parts (released to the wallet or withdrawn)
+    { label: 'Earned', value: formatCurrency(summaryData?.totalEarnings || 0), icon: 'mdi:cash-multiple' },
+  ];
+
+  // things waiting for the repairman / the customer
+  const actionCards = [
+    { label: 'New booking requests', hint: 'Answer within 24 hours', value: summaryData?.newRequests || 0, icon: 'solar:calendar-mark-bold-duotone', href: '/repair-man/service-requests', urgent: (summaryData?.newRequests || 0) > 0 },
+    { label: 'Waiting for payment', hint: 'Accepted, the customer has to pay', value: summaryData?.awaitingPayment || 0, icon: 'mdi:credit-card-clock-outline', href: '/repair-man/service-requests' },
+    { label: 'Open quotations', hint: 'Sent, not answered yet', value: summaryData?.openQuotations || 0, icon: 'solar:document-text-bold-duotone', href: '/repair-man/quotations' },
+    { label: 'Earnings on hold', hint: 'Released when the customer confirms', value: formatCurrency(summaryData?.pendingEarnings || 0), icon: 'mdi:timer-sand', href: '/repair-man/earning' },
   ];
 
   const fetchData = async () => {
@@ -110,6 +121,24 @@ export default function Page() {
       {/* Summary Cards */}
       <div className="mb-8">
         {isLoading ? <SummaryCardSkeleton /> : <SummaryCards data={summaryCards} />}
+        {!isLoading && (
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {actionCards.map((c) => (
+              <Link key={c.label} href={c.href} className={`bg-white p-4 rounded-xl shadow-sm hover:shadow-md transition border ${c.urgent ? 'border-amber-300' : 'border-transparent'}`}>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs text-gray-500">{c.label}</p>
+                    <p className="text-2xl font-bold text-gray-900 mt-1">{c.value}</p>
+                    <p className="text-[11px] text-gray-400 mt-1">{c.hint}</p>
+                  </div>
+                  <div className={`p-2.5 rounded-full ${c.urgent ? 'bg-amber-100 text-amber-600' : 'bg-primary-100 text-primary-600'}`}>
+                    <Icon icon={c.icon} className="w-5 h-5" />
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* First Row: Charts - Equal Height (h-96) */}

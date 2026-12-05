@@ -3,7 +3,7 @@
 import { formatCurrency, getCurrencySymbol } from "@/helper/currencyFormatter";
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useSelector } from 'react-redux';
-import { useRouter } from '@/i18n/navigation';
+import { useRouter, Link } from '@/i18n/navigation';
 import { Icon } from '@iconify/react';
 import axiosInstance from '@/config/axiosInstance';
 import { toast } from 'react-toastify';
@@ -13,211 +13,6 @@ import { errorText } from "@/helper/errorText";
 /* ── helpers ─────────────────────────────────────────────────────── */
 const today    = () => new Date().toISOString().split('T')[0];
 const fmtMoney = (n) => formatCurrency(n);
-
-function stripCard(val) { return (val || '').replace(/\D/g, ''); }
-function fmtCardDisplay(raw) {
-  return stripCard(raw).slice(0, 16).replace(/(.{4})/g, '$1 ').trim();
-}
-function toFullYear(y) {
-  const s = String(y || '');
-  return s.length === 2 ? `20${s}` : s;
-}
-
-/* ── inline card modal ───────────────────────────────────────────── */
-function AddCardModal({ onClose, onSaved, token }) {
-  const [card, setCard]     = useState({ cardHolderName: 'John Doe', cardNumber: '5528790000000008', expireMonth: '12', expireYear: '30', cvc: '123' });
-  const [display, setDisplay] = useState('');
-  const [saving, setSaving]   = useState(false);
-  const [errors, setErrors]   = useState({});
-
-  const handleCardNum = (e) => {
-    const raw = stripCard(e.target.value).slice(0, 16);
-    setCard((c) => ({ ...c, cardNumber: raw }));
-    setDisplay(fmtCardDisplay(raw));
-    if (errors.cardNumber) setErrors((er) => ({ ...er, cardNumber: '' }));
-  };
-
-  const validate = () => {
-    const errs = {};
-    if (!card.cardHolderName.trim())            errs.cardHolderName = 'Cardholder name is required';
-    if (card.cardNumber.length < 16)            errs.cardNumber     = 'Enter a valid 16-digit card number';
-    const mm = parseInt(card.expireMonth || 0);
-    if (!mm || mm < 1 || mm > 12)              errs.expireMonth    = 'Enter a valid month (01-12)';
-    if (!card.expireYear)                       errs.expireYear     = 'Enter expiry year';
-    const fullYear = parseInt(toFullYear(card.expireYear));
-    if (fullYear < new Date().getFullYear())    errs.expireYear     = 'Card has expired';
-    if (!card.cvc || card.cvc.length < 3)       errs.cvc            = 'Enter a valid CVV';
-    setErrors(errs);
-    return Object.keys(errs).length === 0;
-  };
-
-  const handleSave = async () => {
-    if (!validate()) return;
-    setSaving(true);
-    try {
-      const { data } = await axiosInstance.post('/seller/ads/payment/add-card', {
-        cardHolderName: card.cardHolderName.trim(),
-        cardNumber:     card.cardNumber,
-        expireMonth:    String(parseInt(card.expireMonth)).padStart(2, '0'),
-        expireYear:     toFullYear(card.expireYear),
-        cvc:            card.cvc,
-      }, { headers: { Authorization: `Bearer ${token}` } });
-
-      if (data.success) {
-        toast.success('Card saved successfully');
-        onSaved(data.data);
-        onClose();
-      }
-    } catch (err) {
-      toast.error(err?.response?.data?.message || 'Could not save card');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const Err = ({ field }) => errors[field] ? (
-    <p className="text-red-500 text-[11px] mt-1 flex items-center gap-1">
-      <Icon icon="mdi:alert-circle" className="w-3 h-3" />{errors[field]}
-    </p>
-  ) : null;
-
-  return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
-
-        {/* Card preview strip */}
-        <div className="bg-gradient-to-br from-primary-600 to-primary-800 px-6 py-7 text-white">
-          <div className="flex justify-between items-center mb-5">
-            <Icon icon="solar:card-bold" className="text-2xl opacity-60" />
-            <span className="text-xs opacity-60 font-medium">Ad Campaign Card</span>
-          </div>
-          <p className="font-mono text-lg tracking-widest mb-4">
-            {display || '•••• •••• •••• ••••'}
-          </p>
-          <div className="flex justify-between text-sm">
-            <span className="opacity-70 uppercase text-xs">
-              {card.cardHolderName || 'CARDHOLDER NAME'}
-            </span>
-            <span className="opacity-70 text-xs font-mono">
-              {card.expireMonth ? card.expireMonth.padStart(2,'0') : 'MM'}/{card.expireYear ? toFullYear(card.expireYear).slice(-2) : 'YY'}
-            </span>
-          </div>
-        </div>
-
-        {/* Form */}
-        <div className="p-6 space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">
-              Cardholder Name <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              placeholder="As printed on card"
-              value={card.cardHolderName}
-              onChange={(e) => { setCard((c) => ({ ...c, cardHolderName: e.target.value.toUpperCase() })); setErrors((er) => ({ ...er, cardHolderName: '' })); }}
-              className={`w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-primary-300 ${errors.cardHolderName ? 'border-red-400 bg-red-50' : 'border-gray-200 bg-slate-50'}`}
-            />
-            <Err field="cardHolderName" />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">
-              Card Number <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              inputMode="numeric"
-              placeholder="1234 5678 9012 3456"
-              value={display}
-              onChange={handleCardNum}
-              className={`w-full px-4 py-2.5 rounded-xl border text-sm font-mono tracking-wider focus:outline-none focus:ring-2 focus:ring-primary-300 ${errors.cardNumber ? 'border-red-400 bg-red-50' : 'border-gray-200 bg-slate-50'}`}
-            />
-            <Err field="cardNumber" />
-          </div>
-
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Month <span className="text-red-500">*</span></label>
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={2}
-                placeholder="MM"
-                value={card.expireMonth}
-                onChange={(e) => { setCard((c) => ({ ...c, expireMonth: e.target.value.replace(/\D/g,'').slice(0,2) })); setErrors((er) => ({ ...er, expireMonth: '' })); }}
-                className={`w-full px-3 py-2.5 rounded-xl border text-sm text-center focus:outline-none focus:ring-2 focus:ring-primary-300 ${errors.expireMonth ? 'border-red-400 bg-red-50' : 'border-gray-200 bg-slate-50'}`}
-              />
-              <Err field="expireMonth" />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Year <span className="text-red-500">*</span></label>
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={4}
-                placeholder="YY"
-                value={card.expireYear}
-                onChange={(e) => { setCard((c) => ({ ...c, expireYear: e.target.value.replace(/\D/g,'').slice(0,4) })); setErrors((er) => ({ ...er, expireYear: '' })); }}
-                className={`w-full px-3 py-2.5 rounded-xl border text-sm text-center focus:outline-none focus:ring-2 focus:ring-primary-300 ${errors.expireYear ? 'border-red-400 bg-red-50' : 'border-gray-200 bg-slate-50'}`}
-              />
-              <Err field="expireYear" />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">CVV <span className="text-red-500">*</span></label>
-              <input
-                type="password"
-                inputMode="numeric"
-                maxLength={4}
-                placeholder="•••"
-                value={card.cvc}
-                onChange={(e) => { setCard((c) => ({ ...c, cvc: e.target.value.replace(/\D/g,'').slice(0,4) })); setErrors((er) => ({ ...er, cvc: '' })); }}
-                className={`w-full px-3 py-2.5 rounded-xl border text-sm text-center focus:outline-none focus:ring-2 focus:ring-primary-300 ${errors.cvc ? 'border-red-400 bg-red-50' : 'border-gray-200 bg-slate-50'}`}
-              />
-              <Err field="cvc" />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 text-[11px] text-gray-400 pt-1">
-            <Icon icon="solar:lock-password-bold" className="flex-shrink-0 text-gray-400" />
-            Tokenized securely via iyzico. We never store raw card data.
-          </div>
-
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px]">
-            <p className="font-bold text-amber-800 flex items-center gap-1 mb-1.5">
-              <Icon icon="mdi:flask-outline" className="w-3.5 h-3.5" /> Sandbox Test Cards
-            </p>
-            <div className="font-mono space-y-0.5 text-amber-900">
-              <div className="flex justify-between"><span>Mastercard</span><span className="font-bold select-all">5528790000000008</span></div>
-              {/* <div className="flex justify-between"><span>Visa</span><span className="font-bold select-all">4603450000000000</span></div> */}
-              {/* <div className="flex justify-between"><span>Troy</span><span className="font-bold select-all">9792030394440796</span></div> */}
-            </div>
-            {/* <p className="text-amber-700 mt-1.5">CVV: <strong>000</strong> · Any future date</p> */}
-          </div>
-        </div>
-
-        <div className="flex gap-3 px-6 pb-6">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-700 font-semibold text-sm hover:bg-gray-50 transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className="flex-1 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-semibold text-sm shadow transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
-          >
-            {saving ? <Icon icon="solar:refresh-bold" className="animate-spin" /> : <Icon icon="solar:lock-bold" />}
-            Save Card
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 /* ── Main create page ────────────────────────────────────────────── */
 export default function CreateAdCampaignPage() {
@@ -233,15 +28,13 @@ export default function CreateAdCampaignPage() {
   const [selectedProductIds, setSelectedProductIds] = useState([]);
   const [bannerFile,         setBannerFile]         = useState(null);
   const [bannerPreview,      setBannerPreview]      = useState('');
-  const [paymentMethodId,    setPaymentMethodId]    = useState('');
 
   const [products,       setProducts]       = useState([]);
   const [settings,       setSettings]       = useState({ minDailyBudget: 1, minTotalBudget: 5, costPerClick: 0.10, costPerThousandImpressions: 1.00 });
-  const [paymentMethods, setPaymentMethods] = useState([]);
+  const [wallet,   setWallet]   = useState({ balance: 0, reserved: 0 });
 
   const [loadingData,   setLoadingData]   = useState(true);
   const [submitting,    setSubmitting]    = useState(false);
-  const [showCardModal, setShowCardModal] = useState(false);
   const [formErrors,    setFormErrors]   = useState({});
   const [productSearch, setProductSearch] = useState('');
   const fileInputRef = useRef(null);
@@ -250,19 +43,14 @@ export default function CreateAdCampaignPage() {
 
   const fetchData = useCallback(async () => {
     try {
-      const [prodRes, settRes, payRes] = await Promise.all([
+      const [prodRes, settRes, walletRes] = await Promise.all([
         axiosInstance.get('/seller/product?limit=200', { headers }),
         axiosInstance.get('/seller/ads/settings',      { headers }),
-        axiosInstance.get('/seller/ads/payment/methods', { headers }),
+        axiosInstance.get('/seller/ads/wallet',        { headers }),
       ]);
       if (prodRes.data?.success) setProducts(prodRes.data.data || []);
       if (settRes.data?.success) setSettings(settRes.data.data);
-      if (payRes.data?.success) {
-        const methods = payRes.data.data || [];
-        setPaymentMethods(methods);
-        const def = methods.find((m) => m.isDefault) || methods[0];
-        if (def) setPaymentMethodId(def._id);
-      }
+      if (walletRes.data?.success) setWallet(walletRes.data.data);
     } catch (err) {
       toast.error(errorText(err, 'Failed to load campaign data'));
     } finally {
@@ -313,8 +101,6 @@ export default function CreateAdCampaignPage() {
       errs.products = 'Select at least one product';
     if (type === 'sponsored_store' && !bannerFile)
       errs.banner   = 'Store banner is required';
-    if (!paymentMethodId)
-      errs.payment  = 'Select or add a payment method';
 
     setFormErrors(errs);
     return Object.keys(errs).length === 0;
@@ -332,7 +118,6 @@ export default function CreateAdCampaignPage() {
       fd.append('startDate',       startDate);
       fd.append('dailyBudget',     dailyBudget);
       fd.append('totalBudget',     totalBudget);
-      fd.append('paymentMethodId', paymentMethodId);
 
       if (type === 'sponsored_product') {
         selectedProductIds.forEach((id) => fd.append('productIds[]', id));
@@ -344,7 +129,18 @@ export default function CreateAdCampaignPage() {
       const { data } = await axiosInstance.post('/seller/ads/campaigns', fd, { headers: { ...headers, "Content-Type": undefined } });
       if (!data.success) throw new Error(data.message);
 
-      await axiosInstance.post(`/seller/ads/campaigns/${data.data._id}/submit`, {}, { headers });
+      try {
+        // the total budget is held from the ads wallet
+        await axiosInstance.post(`/seller/ads/campaigns/${data.data._id}/submit`, {}, { headers });
+      } catch (submitErr) {
+        if (submitErr?.response?.status === 402) {
+          const needed = submitErr.response.data?.data?.needed;
+          toast.info('Campaign saved as a draft. Top up your ads wallet, then submit it from My Ads.', { autoClose: 8000 });
+          router.push(needed ? `/seller/ads/payment?amount=${Math.ceil(needed)}` : '/seller/ads/payment');
+          return;
+        }
+        throw submitErr;
+      }
       toast.success('Campaign submitted for admin approval!');
       router.push('/seller/ads');
     } catch (err) {
@@ -376,17 +172,6 @@ export default function CreateAdCampaignPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
-      {showCardModal && (
-        <AddCardModal
-          token={token}
-          onClose={() => setShowCardModal(false)}
-          onSaved={(card) => {
-            setPaymentMethods((prev) => [card, ...prev]);
-            setPaymentMethodId(card._id);
-          }}
-        />
-      )}
-
       {/* Header */}
       <div className="bg-white border-b border-slate-100 sticky top-0 z-10 px-6 py-4">
         <div className="max-w-3xl mx-auto flex items-center gap-4">
@@ -678,59 +463,42 @@ export default function CreateAdCampaignPage() {
 
             <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 flex gap-2 text-[11px] text-blue-700">
               <Icon icon="mdi:information-outline" className="w-4 h-4 flex-shrink-0 mt-0.5" />
-              Campaign runs until total budget is used up. You will be charged only when the campaign completes.
+              The total budget is held from your ads wallet when you submit. Unspent budget comes back to your wallet when the campaign ends.
             </div>
           </section>
 
-          {/* ── 5. Payment Method ── */}
+          {/* ── 5. Paid from the ads wallet ── */}
           <section className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Icon icon="mdi:credit-card-outline" className="text-primary-600 w-5 h-5" />
-                Payment Method
+                <Icon icon="mdi:wallet-outline" className="text-primary-600 w-5 h-5" />
+                Ads Wallet
               </h2>
-              <button
-                type="button"
-                onClick={() => setShowCardModal(true)}
-                className="text-sm font-bold text-primary-600 bg-primary-50 hover:bg-primary-100 px-4 py-2 rounded-xl flex items-center gap-1.5 transition-colors"
-              >
-                <Icon icon="mdi:plus" className="w-4 h-4" /> Add Card
-              </button>
+              <Link href="/seller/ads/payment" className="text-sm font-bold text-primary-600 bg-primary-50 hover:bg-primary-100 px-4 py-2 rounded-xl flex items-center gap-1.5 transition-colors">
+                <Icon icon="mdi:plus" className="w-4 h-4" /> Top up
+              </Link>
             </div>
-
-            {paymentMethods.length === 0 ? (
-              <div className={`p-5 text-center border-2 border-dashed rounded-2xl ${formErrors.payment ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-slate-50'}`}>
-                <Icon icon="mdi:credit-card-off-outline" className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                <p className="text-sm font-semibold text-slate-600">No saved payment method</p>
-                <p className="text-xs text-slate-400 mt-1">Add a card to activate your campaign</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                <p className="text-[11px] text-slate-500 font-medium">Available</p>
+                <p className="text-lg font-black text-slate-900">{fmtMoney(wallet.balance || 0)}</p>
+              </div>
+              <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                <p className="text-[11px] text-slate-500 font-medium">This campaign holds</p>
+                <p className="text-lg font-black text-slate-900">{fmtMoney(total)}</p>
+              </div>
+            </div>
+            {total > 0 && total > (wallet.balance || 0) ? (
+              <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 flex gap-2 text-[11px] text-amber-700">
+                <Icon icon="mdi:alert-outline" className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                Your wallet is {fmtMoney(total - (wallet.balance || 0))} short. The campaign is saved as a draft and you are taken to top up; submit it from My Ads afterwards.
               </div>
             ) : (
-              <div className="space-y-2">
-                {paymentMethods.map((pm) => (
-                  <label
-                    key={pm._id}
-                    className={`flex items-center gap-3 p-3.5 rounded-2xl border-2 cursor-pointer transition-all ${
-                      paymentMethodId === pm._id ? 'border-primary-600 bg-primary-50' : 'border-slate-100 hover:border-primary-200'
-                    }`}
-                  >
-                    <input type="radio" name="pm" value={pm._id} checked={paymentMethodId === pm._id} onChange={() => { setPaymentMethodId(pm._id); setFormErrors((er) => ({ ...er, payment: '' })); }} className="sr-only" />
-                    <Icon icon="mdi:credit-card" className={`w-6 h-6 ${paymentMethodId === pm._id ? 'text-primary-600' : 'text-slate-400'}`} />
-                    <div className="flex-1">
-                      <p className="text-sm font-bold text-slate-900 capitalize">{pm.brand} •••• {pm.last4}</p>
-                      <p className="text-xs text-slate-400">{pm.holderName} · Exp {String(pm.expMonth).padStart(2,'0')}/{pm.expYear}</p>
-                    </div>
-                    {pm.isDefault && <span className="text-[10px] font-bold bg-primary-100 text-primary-700 px-2 py-0.5 rounded-full">Default</span>}
-                    {paymentMethodId === pm._id && <Icon icon="mdi:check-circle" className="text-primary-600 w-4 h-4" />}
-                  </label>
-                ))}
+              <div className="bg-green-50 border border-green-100 rounded-xl p-3 flex gap-2 text-[11px] text-green-700">
+                <Icon icon="mdi:shield-check-outline" className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                No card needed: the budget is held from your wallet. Your card details are never saved.
               </div>
             )}
-            <ErrMsg field="payment" />
-
-            <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 flex gap-2 text-[11px] text-amber-700">
-              <Icon icon="mdi:shield-check-outline" className="w-4 h-4 flex-shrink-0 mt-0.5" />
-              Your card will be charged only when the campaign ends or budget is exhausted — not before.
-            </div>
           </section>
 
           {/* ── Actions ── */}
