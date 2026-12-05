@@ -8,6 +8,7 @@ import { Icon } from '@iconify/react';
 import { useMultiLoading } from '@/hooks/useMultiloading';   
 import axiosInstance from '@/config/axiosInstance';
 import { Link } from '@/i18n/navigation';
+import SponsoredRepairmen from '@/components/website/SponsoredRepairmen';
 
 const DEFAULT_PROFILE_IMG =
   "data:image/svg+xml;utf8," +
@@ -231,6 +232,9 @@ export default function HireRepairman() {
               </h2>
               <p className="text-gray-500">Showing results based on your location and filters</p>
             </div>
+
+            {/* Sponsored repairmen (repairman ads) */}
+            <SponsoredRepairmen placement="repairmen" title="Sponsored repairmen" className="mb-8" />
 
             {loadingRepairmen ? (
               <div className="flex justify-center py-20">
